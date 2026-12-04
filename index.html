@@ -51,13 +51,13 @@ const KYOTO_TUTORIAL_MEMORIES = [
 const hourglassTutorialSteps=[
  {label:'コンセプト',title:'大切な思い出を、砂時計にためよう',description:'写真やコメントからAIが思い出の価値を判定し、1つの思い出を1粒の砂にします。砂時計で過去の思い出と未来の時間を見つめましょう。',selector:null},
  {label:'デモ紹介',title:'清水寺の思い出で体験しよう',description:'京都・清水寺の思い出を使って、記録から振り返りまでを体験します。※説明用のデータは保存されません。',selector:null,demo:'intro'},
- {label:'砂時計・上',title:'未来の残り時間を見てみよう',description:'上の金色の砂は、未来の残り時間です。時間とともに減り、上部をタップすると期間を設定できます。',selector:'#homeView .sand-top-clip'},
- {label:'砂時計・中央',title:'大切な思い出を記録しよう',description:'砂時計の中央をタップすると、思い出を記録できます。写真やコメントなどを入力すると、AIが価値を判定します。',selector:'#homeView .hourglass-neck-action',demo:'input'},
+ {label:'砂時計・上',title:'未来の残り時間を見てみよう',description:'上の金色の砂は、未来の残り時間です。STEP 3から3分のデモが始まります。「3分に戻す」でやり直せます。',selector:'#homeView .sand-top-clip'},
+ {label:'砂時計・中央',title:'大切な思い出を記録しよう',description:'砂時計の中央から思い出を記録できます。写真やコメントなどをもとに、AIが価値を判定します。',selector:'#homeView .hourglass-neck-action',demo:'input'},
  {label:'AI判定',title:'AIが思い出の価値を判定します',description:'AIが思い出を「感情・学び・希少性・人間関係・将来への影響」の5項目で評価します。各5点、合計25点満点です。',selector:null,demo:'analysis'},
- {label:'砂時計・下',title:'思い出の価値を砂粒で表現しよう',description:'思い出は1件につき1粒の砂となり、下部にたまります。色は代表的な価値、大きさは評価点、輝きは見返した回数を表します。',selector:'#homeView .sand-bottom-clip',demo:'sand'},
+ {label:'砂時計・下',title:'思い出の価値を砂粒で表現しよう',description:'砂粒の色は代表的な価値、大きさはAIの評価点、周囲の輝きは見返した回数を表します。',selector:'#homeView .sand-bottom-clip',demo:'sand'},
  {label:'価値を見る',title:'記録した思い出を振り返ろう',description:'「価値を見る」では、思い出を一覧で確認できます。カテゴリや価値で絞り込み、タップすると詳細を見られます。',selector:null,demo:'list'},
  {label:'思い出詳細・輝き',title:'思い出の価値を詳しく見てみよう',description:'詳細画面では、AIの評価とその理由を確認できます。砂の輝きは、直近30日間に思い出を見返した回数で変わります。',selector:null,demo:'detail'},
- {label:'表示期間・設定',title:'過去と未来の時間を見つめよう',description:'「月・年・人生」で、思い出を表示する期間を切り替えられます。上の砂の残り時間は、砂時計の上部から設定できます。',selector:'#homeView .hourglass-period-box',demo:'end'}
+ {label:'表示期間・設定',title:'過去と未来の時間を見つめよう',description:'「月・年・全期間」で、思い出を表示する期間を切り替えられます。上の砂の残り時間は、砂時計の上部から設定できます。',selector:'#homeView .hourglass-period-box',demo:'end'}
 ];
 let kyotoTutorialSelected=0;
 let kyotoTutorialShowingSand=false;
@@ -101,7 +101,7 @@ function renderKyotoTutorialDemo(step){
  if(step.demo==='sand')holder.innerHTML='<div class="kyoto-demo-label">清水寺の思い出の砂（1粒の見本）</div><div class="kyoto-demo-dots">'+dots+'</div>'+renderTutorialSandLegend();
  if(step.demo==='list')holder.innerHTML='<div class="kyoto-demo-label">清水寺の思い出（タップで詳細へ）</div>'+KYOTO_TUTORIAL_MEMORIES.map((item,i)=>'<button type="button" class="kyoto-demo-list-item" onclick="openKyotoTutorialDetail('+i+')"><span class="kyoto-demo-list-art">'+kyotoDemoIllustration(item.demoScene)+'</span><span><b>'+item.memoryTitle+'</b><small>'+CRITERIA_LABELS[item.primaryCriterion]+'｜'+item.date+'</small></span><span>›</span></button>').join('');
  if(step.demo==='detail')holder.innerHTML='<div class="kyoto-demo-label">清水寺の思い出の詳細と輝きを確認</div>'+example+'<div class="kyoto-demo-analysis"><b>AIが読み取った意味（例）</b><p>'+m.contextMeaning+'</p><b>時間価値の理由（例）</b><p>'+m.valueReason+'</p><small>主な価値：'+CRITERIA_LABELS[m.primaryCriterion]+'　｜　合計：'+m.totalScore+'/25（デモ）</small></div><div class="kyoto-demo-glow-guide"><span class="kyoto-demo-dot '+m.primaryCriterion+' demo-glow-'+getMemoryGlowLevel(m)+(getMemoryGlowLevel(m)===0?' demo-muted':'')+'"></span><span>この思い出を直近30日で見返した回数：'+((m.viewHistory||[]).length)+'回</span></div>'+'<div class="tutorial-detail-reference">リングの5段階は「砂時計・下」の説明でも確認できます。</div>';
- if(step.demo==='end')holder.innerHTML='<div class="kyoto-demo-label">思い出の表示期間を切り替えてみよう</div><div class="kyoto-demo-period-guide tutorial-period-demo-buttons" role="group" aria-label="思い出の表示期間">'+[['month','月'],['year','年'],['life','人生']].map(([mode,label])=>'<button type="button" class="tutorial-period-demo-button'+(hourglassPeriodMode===mode?' selected':'')+'" aria-pressed="'+(hourglassPeriodMode===mode)+'" onclick="setHourglassPeriod(\''+mode+'\');renderKyotoTutorialDemo(hourglassTutorialSteps[8]);">'+label+'</button>').join('')+'</div><small>切り替わるのは下部の思い出の砂です。上部の残り時間は「砂時計設定」から変更できます。</small><div class="kyoto-demo-finish">思い出を振り返りながら、これからの時間も大切にしましょう。<br>「完了」でアプリへ戻ります。</div>';
+ if(step.demo==='end')holder.innerHTML='<div class="kyoto-demo-label">思い出の表示期間を切り替えてみよう</div><div class="kyoto-demo-period-guide tutorial-period-demo-buttons" role="group" aria-label="思い出の表示期間">'+[['month','月'],['year','年'],['life','全期間']].map(([mode,label])=>'<button type="button" class="tutorial-period-demo-button'+(hourglassPeriodMode===mode?' selected':'')+'" aria-pressed="'+(hourglassPeriodMode===mode)+'" onclick="setHourglassPeriod(\''+mode+'\');renderKyotoTutorialDemo(hourglassTutorialSteps[8]);">'+label+'</button>').join('')+'</div><small>切り替わるのは下部の思い出の砂です。上部の残り時間は「砂時計設定」から変更できます。</small><div class="kyoto-demo-finish">思い出を振り返りながら、これからの時間も大切にしましょう。<br>「完了」でアプリへ戻ります。</div>';
 }
 function selectKyotoTutorialMemory(index){kyotoTutorialSelected=index;renderHourglassTutorial();}
 function openKyotoTutorialDetail(index){kyotoTutorialSelected=index;hourglassTutorialIndex=tutorialPages.findIndex(p=>p.stepIndex===7&&p.kind==='explain');renderHourglassTutorial();}
@@ -115,28 +115,46 @@ function syncKyotoTutorialSand(step){
   if(typeof renderValueSand==='function')renderValueSand();
  }
 }
-// 9つのテーマを維持し、強調案内と詳細説明は別ページに分ける。
+// STEP 3・4はオレンジ枠＋説明をそれぞれ1画面に統合。他のSTEPは従来通り。
 const tutorialPages=hourglassTutorialSteps.flatMap((step,stepIndex)=>
- step.selector ? [{stepIndex,kind:'guide'},{stepIndex,kind:'explain'}] : [{stepIndex,kind:'explain'}]
+ (stepIndex===2 || stepIndex===3) ? [{stepIndex,kind:'guide'}]
+ : step.selector ? [{stepIndex,kind:'guide'},{stepIndex,kind:'explain'}]
+ : [{stepIndex,kind:'explain'}]
 );
 const tutorialGuideDescriptions={
  2:'上の砂は残り時間。デモでは3分から減っていきます。',
  3:'中央をタップすると、思い出を記録できます。',
- 5:'下部には、記録した思い出が砂粒としてたまります。',
- 8:'「月・年・人生」をタップして切り替えてみましょう。'
+ 5:'記録した思い出は、砂時計の下部にたまっていきます。思い出が増えるほど、砂が蓄積されます。',
+ 8:'「月・年・全期間」をタップして切り替えてみましょう。'
 };
 let hourglassTutorialIndex=0;
 // チュートリアル専用の3分タイマー。通常タイマーやlocalStorageは変更しない。
 const TUTORIAL_DEMO_SECONDS=180;
 let tutorialDemoEndsAt=0;
+let tutorialDemoHasStarted=false;
 function tutorialDemoRemainingSeconds(){
-  return tutorialDemoEndsAt ? Math.max(0, Math.ceil((tutorialDemoEndsAt-Date.now())/1000)) : 0;
+  return tutorialDemoHasStarted ? Math.max(0, Math.ceil((tutorialDemoEndsAt-Date.now())/1000)) : TUTORIAL_DEMO_SECONDS;
+}
+// STEP 3で初めて開始する。前後のSTEP移動・再描画では開始時刻を維持する。
+function startTutorialDemoAtStep3(){
+  if(tutorialDemoHasStarted)return;
+  tutorialDemoHasStarted=true;
+  tutorialDemoEndsAt=Date.now()+TUTORIAL_DEMO_SECONDS*1000;
+}
+// 利用者が明示的に押したときだけ、3分間に戻す。
+function resetTutorialDemoTimer(){
+  const page=tutorialPages[hourglassTutorialIndex];
+  if(!page || page.stepIndex!==2)return;
+  tutorialDemoHasStarted=true;
+  tutorialDemoEndsAt=Date.now()+TUTORIAL_DEMO_SECONDS*1000;
+  if(typeof updateTimeDisplay==='function')updateTimeDisplay();
 }
 function startHourglassTutorial(){
   if(typeof switchAppView==='function')switchAppView('home');
   hourglassTutorialIndex=0;
   kyotoTutorialSelected=0;
-  tutorialDemoEndsAt=Date.now()+TUTORIAL_DEMO_SECONDS*1000;
+  tutorialDemoEndsAt=0;
+  tutorialDemoHasStarted=false;
   document.getElementById('tutorialOverlay').classList.add('is-open');
   if(typeof updateTimeDisplay==='function')updateTimeDisplay();
   document.body.style.overflow='hidden';
@@ -144,12 +162,13 @@ function startHourglassTutorial(){
 }
 function finishHourglassTutorial(){
   tutorialDemoEndsAt=0;
+  tutorialDemoHasStarted=false;
   kyotoTutorialShowingSand=false;
   if(typeof renderValueSand==='function')renderValueSand();
   document.getElementById('tutorialOverlay').classList.remove('is-open');
   document.body.style.overflow='';
   document.getElementById('tutorialPanel').classList.remove('tutorial-panel-top');
-  document.getElementById('tutorialOverlay').classList.remove('tutorial-explanation-page','tutorial-guide-page','tutorial-period-interactive');
+  document.getElementById('tutorialOverlay').classList.remove('tutorial-explanation-page','tutorial-guide-page','tutorial-period-interactive','tutorial-step3-combined','tutorial-step4-combined');
   if(typeof updateTimeDisplay==='function')updateTimeDisplay();
 }
 function changeHourglassTutorial(direction){
@@ -159,23 +178,33 @@ function changeHourglassTutorial(direction){
 }
 function renderHourglassTutorial(){
   const page=tutorialPages[hourglassTutorialIndex];
+  // 「場所の案内」も STEP 3 の開始として扱う。
+  if(page.stepIndex===2)startTutorialDemoAtStep3();
+  const resetButton=document.getElementById('tutorialTimerReset');
+  if(resetButton)resetButton.hidden=page.stepIndex!==2;
+  if(typeof updateTimeDisplay==='function')updateTimeDisplay();
   const originalStep=hourglassTutorialSteps[page.stepIndex];
   const isGuide=page.kind==='guide';
-  const step=isGuide
+  const isCombinedStep3=page.stepIndex===2;
+  const isCombinedStep4=page.stepIndex===3;
+  const isCombined=isCombinedStep3 || isCombinedStep4;
+  const step=isGuide && !isCombined
     ? {...originalStep,demo:null,description:tutorialGuideDescriptions[page.stepIndex]||originalStep.description}
-    : {...originalStep,selector:null,secondSelector:null};
+    : isGuide ? {...originalStep,demo:isCombinedStep4 ? originalStep.demo : null} : {...originalStep,selector:null,secondSelector:null};
   const overlay=document.getElementById('tutorialOverlay');
   const panel=document.getElementById('tutorialPanel');
   overlay.classList.toggle('tutorial-guide-page',isGuide);
-  // STEP 9 の場所案内だけ、背後の月・年・人生ボタンを操作可能にする。
+  overlay.classList.toggle('tutorial-step3-combined',isCombinedStep3);
+  overlay.classList.toggle('tutorial-step4-combined',isCombinedStep4);
+  // STEP 9 の場所案内だけ、背後の月・年・全期間ボタンを操作可能にする。
   overlay.classList.toggle('tutorial-period-interactive',isGuide && page.stepIndex===8);
   overlay.classList.toggle('tutorial-explanation-page',!isGuide);
   overlay.classList.remove('tutorial-step-upper');
   panel.classList.remove('tutorial-panel-top');
   panel.style.removeProperty('top');panel.style.removeProperty('bottom');panel.style.removeProperty('max-height');
   panel.scrollTop=0;
-  document.getElementById('tutorialCount').textContent='STEP '+(page.stepIndex+1)+' / '+hourglassTutorialSteps.length+(isGuide?' ・ 場所の案内':' ・ 説明');
-  document.getElementById('tutorialTitle').textContent=isGuide ? 'この部分を見てみよう' : step.title;
+  document.getElementById('tutorialCount').textContent='STEP '+(page.stepIndex+1)+' / '+hourglassTutorialSteps.length+(isCombined?'':isGuide?' ・ 場所の案内':' ・ 説明');
+  document.getElementById('tutorialTitle').textContent=isCombined ? step.title : isGuide ? 'この部分を見てみよう' : step.title;
   document.getElementById('tutorialDescription').textContent=step.description;
   renderKyotoTutorialDemo(step);
   // 下側の強調案内時も、清水寺のサンプル砂1粒を見せる。
@@ -190,7 +219,14 @@ function renderHourglassTutorial(){
   spot2.style.display='none';shade.style.display='none';
   spot.classList.remove('tutorial-dual-spot');
   const el=isGuide?document.querySelector(step.selector):null;
-  if(!el){spot.style.display='none';positionTutorialPanel([]);return;}
+  if(!el){
+     spot.style.display='none';
+     positionTutorialPanel([]);
+     // STEP 3-2（説明画面）のみ、下部の操作ボタンの直上へ移す。
+     // STEP 3-1（場所の案内）は従来の配置を変更しない。
+     if(page.stepIndex===2 && !isGuide)positionStep3ExplanationAtBottom();
+     return;
+   }
   const bounds=el.getBoundingClientRect();
   const isUpperGlass=el.classList.contains('sand-top-clip');
   const r=isUpperGlass ? {left:bounds.left+bounds.width*.10,top:bounds.top+bounds.height*.025,width:bounds.width*.80,height:bounds.height*.47} : bounds;
@@ -201,7 +237,31 @@ function renderHourglassTutorial(){
   spot.style.display='block';spot.style.left=left+'px';spot.style.top=top+'px';
   spot.style.width=width+'px';spot.style.height=height+'px';
   positionTutorialPanel([{left,top,width,height}]);
+  // STEP 3も他の案内画面と同じく、重ならない空き領域へ自動配置する。
 }
+// STEP 3 統合画面：強調枠より下、固定操作ボタンより上に説明を置く。
+function positionStep3ExplanationAtBottom(spotBottom=0){
+  const panel=document.getElementById('tutorialPanel');
+  const overlay=document.getElementById('tutorialOverlay');
+  if(!panel || !overlay?.classList.contains('is-open'))return;
+  const viewport=window.visualViewport;
+  const topLimit=Math.max(8,viewport?viewport.offsetTop+8:8,spotBottom+14);
+  const controls=overlay.querySelector(':scope > .tutorial-controls');
+  const controlsTop=controls?.getBoundingClientRect().top ?? window.innerHeight-80;
+  const viewportBottom=viewport?viewport.offsetTop+viewport.height:window.innerHeight;
+  const bottomLimit=Math.min(controlsTop-12,viewportBottom-12);
+  // 画面が低い場合は文章をスクロール可能にし、砂時計と重ねない。
+  const available=Math.max(0,bottomLimit-topLimit);
+  const cardHeight=Math.min(panel.scrollHeight,available);
+  const top=Math.max(topLimit,bottomLimit-cardHeight);
+  panel.style.setProperty('top',top+'px','important');
+  panel.style.setProperty('bottom','auto','important');
+  panel.style.setProperty('height','auto','important');
+  panel.style.setProperty('max-height',cardHeight+'px','important');
+  panel.style.setProperty('overflow-y','auto','important');
+  panel.dataset.placement='step3-bottom';
+}
+
 // 説明パネルを強調枠の上下の空きスペースへ自動配置する。
 function positionTutorialPanel(rects){
   const panel=document.getElementById('tutorialPanel');
@@ -1727,7 +1787,7 @@ html, body { touch-action: manipulation; }
 </style>
 
 <style id="period-controls-always-two-rows-20261106">
-/* 表示期間は常に2段。上：月・年・人生、下：年月選択。砂時計と下部メニューは変更しない。 */
+/* 表示期間は常に2段。上：月・年・全期間、下：年月選択。砂時計と下部メニューは変更しない。 */
 #homeView .hourglass-period-box,
 body.home-fit-mode #homeView .hourglass-period-box {
   display:flex!important; flex-direction:column!important; flex-wrap:nowrap!important;
@@ -1756,7 +1816,7 @@ body.home-fit-mode #homeView .hourglass-month-nav {
 }
 </style>
 <style id="period-active-emphasis-20261106">
-/* 選択中の「月・年・人生」を砂時計の金色に合わせて強調 */
+/* 選択中の「月・年・全期間」を砂時計の金色に合わせて強調 */
 #homeView .hourglass-period-tabs button,
 body.home-fit-mode #homeView .hourglass-period-tabs button {
   position:relative;
@@ -1783,7 +1843,7 @@ body.home-fit-mode #homeView .hourglass-period-tabs button.active {
 }
 </style>
 <style id="life-period-label-20261106">
-/* 人生モードでは選択可能な年月がないため、ラベル表示のみとする */
+/* 全期間モードでは選択可能な年月がないため、ラベル表示のみとする */
 #homeView .hourglass-month-nav .hourglass-date-trigger:disabled,
 body.home-fit-mode #homeView .hourglass-month-nav .hourglass-date-trigger:disabled {
   opacity:1!important;
@@ -1798,7 +1858,7 @@ body.home-fit-mode #homeView .hourglass-month-nav .hourglass-date-trigger:disabl
 }
 </style>
 <style id="period-touch-target-larger-20261106">
-/* 月・年・人生：見た目を少し拡大し、タップ領域を40pxに */
+/* 月・年・全期間：見た目を少し拡大し、タップ領域を40pxに */
 #homeView .hourglass-period-tabs,
 body.home-fit-mode #homeView .hourglass-period-tabs {
   padding:3px!important;
@@ -2011,6 +2071,138 @@ body.home-fit-mode #homeView .score-box #timeText {
 }
 .memory-current-sand-rank{font-size:12px!important;font-weight:600!important;color:#76644b!important;line-height:1.35;text-align:center}
 </style>
+<style id="memory-record-completion-20261127">
+/* 記録成功後は入力フォームを隠し、次の操作を選択してもらう */
+#addView.record-completed > .form-box,
+#addView.record-completed > .debug-box,
+#addView.record-completed > .view-description { display:none!important; }
+#addView #memoryRecordCompletion { display:none; }
+#addView.record-completed #memoryRecordCompletion { display:block; }
+#memoryRecordCompletion {max-width:460px;margin:32px auto 16px;padding:30px 19px;background:#fffdf9;border:1px solid #e9dfcd;border-radius:20px;box-shadow:0 7px 24px rgba(102,80,53,.08);text-align:center}
+#memoryRecordCompletion .completion-check{display:flex;align-items:center;justify-content:center;width:64px;height:64px;margin:0 auto 16px;border-radius:50%;background:#f5ead4;color:#99702f;font-size:36px;font-weight:bold}
+#memoryRecordCompletion h3{font-size:23px;margin:0 0 9px;color:#413426}
+#memoryRecordCompletion p{font-size:13px;color:#716657;margin:0 0 23px}
+#memoryRecordCompletion .completion-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#memoryRecordCompletion .completion-actions button{min-width:0;min-height:49px;padding:10px 6px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation}
+#memoryRecordCompletion .completion-view-button{border:1px solid #a97d38;background:#b58a40;color:#fff}
+#memoryRecordCompletion .completion-continue-button{border:1px solid #d7c9b4;background:#fff;color:#67563d}
+@media(max-width:345px){#memoryRecordCompletion .completion-actions{grid-template-columns:1fr} }
+</style>
+<style id="tutorial-demo-reset-style">
+/* STEP 3 のみリセットを表示。hidden を既存のボタンCSSより優先する */
+#tutorialOverlay #tutorialTimerReset[hidden]{display:none!important}
+#tutorialOverlay.is-open > .tutorial-controls #tutorialTimerReset{
+  margin-right:4px!important; padding:9px 11px!important;
+  border:1px solid #c9ad7a!important; background:#fff9ed!important;
+  color:#775422!important; font-size:12px!important; font-weight:700!important;
+  min-width:0!important; white-space:nowrap;
+}
+@media(max-width:390px){
+  #tutorialOverlay.is-open > .tutorial-controls{gap:4px!important}
+  #tutorialOverlay.is-open > .tutorial-controls #tutorialTimerReset{padding:8px 7px!important;font-size:11px!important}
+}
+</style>
+<style id="tutorial-combined-step3-style">
+/* STEP 3: オレンジ枠と説明を共存。説明カードは空き領域に自動配置。 */
+#tutorialOverlay.is-open.tutorial-step3-combined #tutorialPanel {
+  max-width:410px!important;
+  padding:14px 16px!important;
+  border-radius:16px!important;
+  overflow-y:auto!important;
+}
+#tutorialOverlay.is-open.tutorial-step3-combined #tutorialPanel h3 {
+  font-size:18px!important;
+  line-height:1.4!important;
+  margin:5px 0 8px!important;
+}
+#tutorialOverlay.is-open.tutorial-step3-combined #tutorialPanel p {
+  font-size:13px!important;
+  line-height:1.6!important;
+  margin:0!important;
+}
+</style>
+<style id="tutorial-combined-step4-style">
+/* STEP 4: 説明カード自体・文字・サンプルを拡大。中央の強調枠と重ならない配置はJSで維持。 */
+#tutorialOverlay.is-open.tutorial-step4-combined #tutorialPanel {
+  width:calc(100vw - 24px)!important;
+  max-width:490px!important;
+  left:12px!important;
+  right:12px!important;
+  padding:24px 22px!important;
+  border-radius:20px!important;
+  overflow-y:auto!important;
+}
+#tutorialOverlay.is-open.tutorial-step4-combined #tutorialPanel h3 {
+  font-size:21px!important;
+  line-height:1.45!important;
+  margin:8px 0 13px!important;
+}
+#tutorialOverlay.is-open.tutorial-step4-combined #tutorialPanel > p {
+  font-size:15px!important;
+  line-height:1.7!important;
+  margin:0 0 16px!important;
+}
+#tutorialOverlay.is-open.tutorial-step4-combined #tutorialPanel .tutorial-progress{margin-bottom:12px!important}
+#tutorialOverlay.is-open.tutorial-step4-combined #tutorialPanel .kyoto-demo-content{
+  max-height:none!important;
+  overflow:visible!important;
+  margin-top:8px!important;
+}
+#tutorialOverlay.is-open.tutorial-step4-combined #tutorialPanel .kyoto-demo-label{font-size:14px!important;margin-bottom:12px!important}
+#tutorialOverlay.is-open.tutorial-step4-combined #tutorialPanel .kyoto-demo-scene{
+  gap:14px!important;padding:13px!important;margin:9px 0 15px!important;
+}
+#tutorialOverlay.is-open.tutorial-step4-combined #tutorialPanel .kyoto-demo-scene>.kyoto-demo-art{
+  width:110px!important;flex:0 0 110px!important;
+}
+#tutorialOverlay.is-open.tutorial-step4-combined #tutorialPanel .kyoto-demo-scene strong{font-size:15px!important}
+#tutorialOverlay.is-open.tutorial-step4-combined #tutorialPanel .kyoto-demo-scene p{font-size:13px!important;line-height:1.55!important}
+#tutorialOverlay.is-open.tutorial-step4-combined #tutorialPanel .kyoto-demo-scene small{font-size:11px!important}
+@media(max-width:370px){
+ #tutorialOverlay.is-open.tutorial-step4-combined #tutorialPanel{padding:18px 15px!important}
+ #tutorialOverlay.is-open.tutorial-step4-combined #tutorialPanel .kyoto-demo-scene>.kyoto-demo-art{width:88px!important;flex-basis:88px!important}
+}
+</style>
+<style id="history-primary-criterion-colors-20261127">
+/* 一覧の主な評価：砂粒と対応した色を文字・枠線・薄い背景に使用 */
+#valueView .compact-history-item .primary-criterion {
+  border:1px solid #c9c9c9;
+  background:#f5f5f5;
+  color:#555;
+  font-weight:700;
+  padding:5px 10px;
+  border-radius:999px;
+}
+#valueView .primary-criterion.criterion-emotion {color:#c62828;background:#fff1f0;border-color:#ef5350;}
+#valueView .primary-criterion.criterion-learning {color:#1976d2;background:#edf6ff;border-color:#42a5f5;}
+#valueView .primary-criterion.criterion-rarity {color:#806000;background:#fff9e4;border-color:#fbc02d;}
+#valueView .primary-criterion.criterion-relationship {color:#2e7d32;background:#eef9ef;border-color:#66bb6a;}
+#valueView .primary-criterion.criterion-future {color:#8e24aa;background:#f9effb;border-color:#ab47bc;}
+</style>
+<style id="history-current-ring-20261127">
+/* 記録一覧：主な評価の隣に、直近30日間の現在のリングを表示 */
+#valueView .history-criterion-ring-row {
+  display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0;
+}
+#valueView .history-current-ring {
+  display:inline-flex;align-items:center;gap:5px;min-height:23px;
+  color:#716a61;font-size:11px;font-weight:600;white-space:nowrap;
+}
+#valueView .history-ring-symbol {
+  display:inline-block;width:15px;height:15px;flex:none;border-radius:50%;
+  border:2.5px solid var(--ring-color,#b5b0a9);
+  background:transparent;box-shadow:0 0 3px var(--ring-glow,transparent);
+}
+#valueView .history-current-ring.ring-level-0 .history-ring-symbol {
+  border-color:#b5b0a9;border-style:dashed;box-shadow:none;opacity:.65;
+}
+#valueView .history-current-ring.ring-level-1 {--ring-color:#b97946;--ring-glow:rgba(181,111,55,.5)}
+#valueView .history-current-ring.ring-level-2 {--ring-color:#bccbd7;--ring-glow:rgba(179,204,225,.8)}
+#valueView .history-current-ring.ring-level-3 {--ring-color:#e4ae26;--ring-glow:rgba(255,193,49,.85)}
+#valueView .history-current-ring.ring-level-4 {--ring-color:#bceeff;--ring-glow:#9ceaff}
+#valueView .history-current-ring.ring-level-3 .history-ring-symbol {box-shadow:0 0 5px var(--ring-glow),0 0 8px rgba(255,193,49,.45)}
+#valueView .history-current-ring.ring-level-4 .history-ring-symbol {box-shadow:0 0 5px #a7eaff,0 0 8px rgba(195,164,255,.65)}
+</style>
 </head>
 
 <body>
@@ -2037,7 +2229,7 @@ body.home-fit-mode #homeView .score-box #timeText {
         <div class="hourglass-period-tabs" role="group" aria-label="表示期間を選択">
           <button type="button" class="active" data-hourglass-period="month" onclick="setHourglassPeriod('month')" aria-pressed="true">月</button>
           <button type="button" data-hourglass-period="year" onclick="setHourglassPeriod('year')" aria-pressed="false">年</button>
-          <button type="button" data-hourglass-period="life" onclick="setHourglassPeriod('life')" aria-pressed="false">人生</button>
+          <button type="button" data-hourglass-period="life" onclick="setHourglassPeriod('life')" aria-pressed="false">全期間</button>
         </div>
         <div class="hourglass-month-nav" aria-label="表示期間の移動">
           <button id="hourglassPeriodPrev" type="button" onclick="shiftHourglassMonth(-1)" aria-label="前の期間">‹</button>
@@ -2136,9 +2328,16 @@ body.home-fit-mode #homeView .score-box #timeText {
         <div class="debug-text" id="photoDebug">まだ写真を選択していません。</div>
       </div>
 
-      <div class="ai-result-box" id="aiResultBox">
-        <h3>AI評価結果</h3>
-        <div id="aiResultText"></div>
+      <!-- 以前のAIコメント欄は表示しない。互換性のため要素のみ保持 -->
+      <div class="ai-result-box" id="aiResultBox" style="display:none!important" hidden><div id="aiResultText"></div></div>
+      <div id="memoryRecordCompletion" role="status" aria-live="polite">
+        <div class="completion-check" aria-hidden="true">✓</div>
+        <h3>記録完了</h3>
+        <p>思い出を記録しました。</p>
+        <div class="completion-actions">
+          <button type="button" class="completion-view-button" onclick="viewJustRecordedMemory()">評価を見る</button>
+          <button type="button" class="completion-continue-button" onclick="continueRecordingMemory()">続けて記録する</button>
+        </div>
       </div>
       </section>
 
@@ -2167,6 +2366,18 @@ body.home-fit-mode #homeView .score-box #timeText {
             <option value="rarity">希少性</option>
             <option value="relationship">人間関係</option>
             <option value="future">将来への影響</option>
+          </select>
+        </div>
+
+        <div class="history-filter-row">
+          <label for="historyRingFilter">リング</label>
+          <select id="historyRingFilter" onchange="setHistoryRingFilter(this.value)">
+            <option value="all">すべて</option>
+            <option value="0">光なし（0回）</option>
+            <option value="1">ブロンズ（1〜2回）</option>
+            <option value="2">シルバー（3〜4回）</option>
+            <option value="3">ゴールド（5〜9回）</option>
+            <option value="4">ダイヤモンド（10回以上）</option>
           </select>
         </div>
       </div>
@@ -2486,6 +2697,7 @@ body.home-fit-mode #homeView .score-box #timeText {
     // 記録一覧の表示フィルター
     let currentHistoryCategoryFilter = "all";
     let currentHistoryValueFilter = "all";
+    let currentHistoryRingFilter = "all";
 
     // 思い出カテゴリ
     // 初期状態は3つ。ユーザーが追加したカテゴリはlocalStorageへ保存する。
@@ -2593,6 +2805,8 @@ body.home-fit-mode #homeView .score-box #timeText {
     function switchAppView(viewName, scrollToTop = true) {
       const targetView = document.querySelector('[data-view="' + viewName + '"]');
       if (!targetView) return;
+      // 別画面へ移動した後、次の入力時には新規フォームを表示する。
+      if (viewName !== 'add') document.getElementById('addView')?.classList.remove('record-completed');
       document.querySelectorAll(".app-view").forEach(function(view) {
         view.classList.toggle("active", view === targetView);
       });
@@ -4012,15 +4226,12 @@ function syncBirthdaySelects(){
           String(totalScore)
         );
 
-        showAIResult(rawAIResult);
+        // AI評価結果は保存済み。入力画面にはAIコメントを出さず完了案内を表示する。
         clearInputForm();
         initializePeriodFilter();
         updateDisplay();
-
-        ons.notification.toast(
-          "1つの思い出を価値の砂に変えました",
-          { timeout: 1800 }
-        );
+        document.getElementById('addView')?.classList.add('record-completed');
+        window.scrollTo({top:0,behavior:'smooth'});
 
       } catch (error) {
         console.error(error);
@@ -4038,6 +4249,28 @@ function syncBirthdaySelects(){
       } finally {
         setLoading(false);
       }
+    }
+
+    // 記録直後の評価を見る：新しく保存した1件目の思い出詳細を直接表示する。
+    function viewJustRecordedMemory() {
+      if (!memories.length) { switchAppView('value'); return; }
+      currentHistoryCategoryFilter = 'all';
+      currentHistoryValueFilter = 'all';
+      currentHistoryRingFilter = 'all';
+      const categorySelect = document.getElementById('historyCategoryFilter');
+      const valueSelect = document.getElementById('historyValueFilter');
+      const ringSelect = document.getElementById('historyRingFilter');
+      if (categorySelect) categorySelect.value = 'all';
+      if (valueSelect) valueSelect.value = 'all';
+      if (ringSelect) ringSelect.value = 'all';
+      switchAppView('value');
+      openMemoryDetail(0);
+    }
+
+    // 再び入力できるよう完了表示を解除する。入力内容は保存成功時にクリア済み。
+    function continueRecordingMemory() {
+      document.getElementById('addView')?.classList.remove('record-completed');
+      window.scrollTo({top:0,behavior:'smooth'});
     }
 
     async function analyzeWithAI(files, category, memo) {
@@ -4530,7 +4763,7 @@ usedMemoryHistory:
       if (currentPeriodMode === "month") {
         return selectedPeriodYear + "年" + selectedPeriodMonth + "月";
       }
-      return "人生全体";
+      return "全期間";
     }
 
     function updatePeriodFilterSummary(periodMemories) {
@@ -5071,7 +5304,7 @@ function showAIResult(result) {
     }
 
 
-    // ホームの砂時計は「月・年・人生」を独立して切り替える
+    // ホームの砂時計は「月・年・全期間」を独立して切り替える
     let hourglassPeriodMode = 'month';
     let hourglassDisplayMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     function getHourglassPeriodMemories() {
@@ -5671,6 +5904,12 @@ function showAIResult(result) {
       renderHistory();
     }
 
+    // 表示中のリングと同じ「直近30日間」の判定で絞り込む。
+    function setHistoryRingFilter(rank) {
+      currentHistoryRingFilter = rank;
+      renderHistory();
+    }
+
     function renderHistory() {
       const history = document.getElementById("history");
       history.innerHTML = "";
@@ -5694,7 +5933,11 @@ function showAIResult(result) {
           currentHistoryValueFilter === "all" ||
           primaryCriterion === currentHistoryValueFilter;
 
-        return categoryMatches && valueMatches;
+        const ringMatches =
+          currentHistoryRingFilter === "all" ||
+          getMemoryGlowLevel(memory) === Number(currentHistoryRingFilter);
+
+        return categoryMatches && valueMatches && ringMatches;
       });
 
       if (filteredMemories.length === 0) {
@@ -5717,6 +5960,10 @@ function showAIResult(result) {
         const primaryCriterion =
           memory.primaryCriterion ||
           getPrimaryCriterion(scores);
+
+        const glowLevel = getMemoryGlowLevel(memory);
+        const glowNames = ["光なし", "ブロンズ", "シルバー", "ゴールド", "ダイヤモンド"];
+        const glowName = glowNames[glowLevel];
 
         const memoryDate = getMemoryDate(memory);
         const displayDate =
@@ -5750,8 +5997,13 @@ function showAIResult(result) {
               </div>
               <h4>${escapeHtml(title)}</h4>
               <div class="history-card-bottom">
-                <span class="primary-criterion">
-                  主な評価：${escapeHtml(CRITERIA_LABELS[primaryCriterion] || "未分類")}
+                <span class="history-criterion-ring-row">
+                  <span class="primary-criterion ${CRITERIA_ORDER.includes(primaryCriterion) ? 'criterion-' + primaryCriterion : ''}">
+                    主な評価：${escapeHtml(CRITERIA_LABELS[primaryCriterion] || "未分類")}
+                  </span>
+                  <span class="history-current-ring ring-level-${glowLevel}" aria-label="現在のリング：${glowName}（直近30日間の閲覧回数）" title="現在のリング：${glowName}">
+                    <span class="history-ring-symbol" aria-hidden="true"></span><span>${glowName}</span>
+                  </span>
                 </span>
                 <span class="history-card-arrow" aria-hidden="true">›</span>
               </div>
@@ -6010,10 +6262,10 @@ function showAIResult(result) {
 
     function updateTimeDisplay() {
       if (remainingTime < 0) remainingTime = 0;
-      // チュートリアル中だけ3分のカウントダウンを画面に描画する。
+      // チュートリアル中だけデモ時間を描画する。STEP 3までは3分で待機。
       // 実際のremainingTime、timerEndAt、保存データは一切書き換えない。
-      const tutorialActive = tutorialDemoEndsAt > 0 &&
-        document.getElementById('tutorialOverlay')?.classList.contains('is-open');
+      const tutorialActive = Boolean(
+        document.getElementById('tutorialOverlay')?.classList.contains('is-open'));
       const displayRemaining = tutorialActive ? tutorialDemoRemainingSeconds() : remainingTime;
       const displayDuration = tutorialActive ? TUTORIAL_DEMO_SECONDS : totalLifeTime;
       const timeLabel = document.querySelector('#remainingTimeTap .remaining-time-label');
@@ -6171,6 +6423,7 @@ function showAIResult(result) {
   </div>
   <div class="tutorial-controls" aria-label="チュートリアルの操作">
     <button type="button" class="tutorial-skip" onclick="finishHourglassTutorial()">スキップ</button>
+    <button type="button" id="tutorialTimerReset" class="tutorial-timer-reset" onclick="resetTutorialDemoTimer()" hidden>↻ 3分に戻す</button>
     <button type="button" id="tutorialPrev" onclick="changeHourglassTutorial(-1)">戻る</button>
     <button type="button" class="tutorial-primary" id="tutorialNext" onclick="changeHourglassTutorial(1)">次へ</button>
   </div>
@@ -6252,7 +6505,7 @@ function showAIResult(result) {
     // 説明枠内の操作は許可（戻る・次へ・スキップ・完了）。
     const controls=overlay.querySelector(':scope > .tutorial-controls');
     if((panel && panel.contains(event.target)) || (controls && controls.contains(event.target))) return;
-    // STEP 9 の場所案内中だけ、月・年・人生の切り替えタップを許可。
+    // STEP 9 の場所案内中だけ、月・年・全期間の切り替えタップを許可。
     if(overlay.classList.contains('tutorial-period-interactive') &&
        event.target instanceof Element &&
        event.target.closest('#homeView .hourglass-period-tabs button[data-hourglass-period]')) return;
@@ -6461,7 +6714,7 @@ function showAIResult(result) {
 </style>
 
 <style id="tutorial-period-tap-20261127">
-/* STEP 9 の案内だけ背後の月・年・人生ボタンへのタップを通す。
+/* STEP 9 の案内だけ背後の月・年・全期間ボタンへのタップを通す。
    ほかのアプリ操作は document のガードで従来どおり遮断する。 */
 #tutorialOverlay.is-open.tutorial-period-interactive { pointer-events:none!important; }
 #tutorialOverlay.is-open.tutorial-period-interactive::before { display:none!important; }

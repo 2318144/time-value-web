@@ -4158,6 +4158,7 @@ function syncBirthdaySelects(){
           score: aiResult.totalScore,
           totalScore: aiResult.totalScore,
           reason: aiResult.reason,
+          criterionReasons: aiResult.criterionReasons,
           usedMemoryHistory:
             aiResult.usedMemoryHistory,
 
@@ -4561,6 +4562,10 @@ historyReferenceReason:
           rawResult?.primaryCriterionReason
         ),
 
+        criterionReasons: getMemoryReasonByCriterion(
+          source.reason ?? source.scoreReason ?? source.score_reason ?? source["評価理由"],
+          source.criterionReasons ?? source.criterion_reasons ?? rawResult?.criterionReasons
+        ).mapped,
         reason: getText(
           source.reason,
           source.scoreReason,
@@ -6021,50 +6026,39 @@ function showAIResult(result) {
     }
 
     // 評価理由を5つの項目ごとに分割して表示する（既存のAI結果に対応）
-    function getMemoryReasonByCriterion(reason) {
-      const source = String(reason || "")
-        .replace(/\bfutureImpact\b\s*[:：]?/gi, "将来への影響：")
-        .replace(/\bemotion\b\s*[:：]?/gi, "感情：")
-        .replace(/\blearning\b\s*[:：]?/gi, "学び：")
-        .replace(/\bmeaning\b\s*[:：]?/gi, "学び：")
-        .replace(/\brarity\b\s*[:：]?/gi, "希少性：")
-        .replace(/\brelationship\b\s*[:：]?/gi, "人間関係：")
-        .replace(/\bfuture\b\s*[:：]?/gi, "将来への影響：");
-      const keys = CRITERIA_ORDER;
-      const labels = keys.map(key => CRITERIA_LABELS[key]);
-      const pattern = new RegExp('(' + labels.map(escapeRegExp).join('|') + ')\\s*[:：]\\s*', 'g');
-      const matches = [...source.matchAll(pattern)];
+    function getMemoryReasonByCriterion(reason, structured) {
       const mapped = {};
-      matches.forEach((match, index) => {
-        const from = match.index + match[0].length;
-        const to = index + 1 < matches.length ? matches[index + 1].index : source.length;
-        const value = source.slice(from, to).trim();
-        if (value) mapped[keys[labels.indexOf(match[1])]] = value;
+      const aliases = {emotion:'emotion',learning:'learning',meaning:'learning',rarity:'rarity',relationship:'relationship',future:'future',futureimpact:'future','感情':'emotion','学び':'learning','意味・学び':'learning','意味や学び':'learning','希少性':'rarity','人間関係':'relationship','将来への影響':'future'};
+      const raw = typeof reason === 'string' ? reason.trim() : '';
+      const source = raw.replace(/\*\*/g,'').replace(/[０-５]/g,c=>String(c.charCodeAt(0)-65248));
+      const pattern = /(?:^|[\s。；;、,])(?:[-・●]\s*|\d+[.)．]\s*)?(意味・学び|意味や学び|将来への影響|人間関係|希少性|感情|学び|futureImpact|relationship|emotion|learning|meaning|rarity|future)\s*(?:(?:[（(]\s*[0-5](?:\s*[／/]\s*5|\s*点)?\s*[）)]|[0-5](?:\s*[／/]\s*5|\s*点))\s*)?(?:[:：=、。．]|\s*[-－])\s*/gi;
+      const matches = [...source.matchAll(pattern)];
+      matches.forEach((match,i)=>{
+        const key=aliases[match[1].toLowerCase()];
+        const value=cleanMemoryEvaluationText(source.slice(match.index+match[0].length,i+1<matches.length?matches[i+1].index:source.length));
+        if(key && value) mapped[key]=value;
       });
-      return {mapped, raw: source.trim()};
+      let parsed = reason;
+      if (typeof reason === 'string' && reason.trim().startsWith('{')) {
+        try { parsed=JSON.parse(reason); } catch(e) { parsed=null; }
+      }
+      for (const obj of [parsed,structured]) {
+        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) continue;
+        for (const [name,value] of Object.entries(obj)) {
+          const key=aliases[name.toLowerCase()];
+          const text=cleanMemoryEvaluationText(typeof value==='string'?value:value?.reason);
+          if(key && text) mapped[key]=text;
+        }
+      }
+      return {mapped,raw};
     }
 
-    // 数字の二重表示やAI理由の長文化を防ぐ。AIの再判定はせず、保存済み文章を整形する。
     function cleanMemoryEvaluationText(value) {
-      if (!value || String(value).trim() === '取得できません') return '';
-      return String(value)
-        .replace(/^[\s\u3000]*(?:[0-5](?:\s*\/\s*5)?\s*点(?:満点)?[。．、,:：\s]*)+/u, '')
-        .replace(/^[\s\u3000]*(?:感情|学び|希少性|人間関係|将来への影響)\s*[:：]\s*/u, '')
-        .replace(/\s+/g, ' ').trim();
-    }
-
-    // 保存済みのAI評価理由を、内容を残しつつ短い1文にする。
-    // CSSで文章を途中から隠すことはしない。長い文は句点・読点で区切り、
-    // 表示した文は必ず最後まで読めるようにする。
-    function shortMemoryEvaluationText(value) {
-      const text = cleanMemoryEvaluationText(value);
-      if (!text) return '';
-      const sentences = text.split(/(?<=[。！？!?])/u).map(s => s.trim()).filter(Boolean);
-      const first = sentences[0] || text;
-      // 先頭の一文を採用し、無理に文字数で切らない。
-      // 表示幅が狭い場合も全文を表示し、末尾を「…」で隠さない。
-      return first;
-
+      if (typeof value !== 'string') return '';
+      let text=value.trim().replace(/[０-５]/g,c=>String(c.charCodeAt(0)-65248));
+      if (/^(取得できません|各項目の点数評価理由を取得できませんでした。?)$/.test(text)) return '';
+      return text.replace(/^\s*(?:[（(]\s*)?[0-5](?:\s*[／/]\s*5(?:\s*点)?|\s*点)(?:\s*[）)])?[。．、,:：\s]*/u,'')
+        .replace(/^\s*理由(?:は|[:：])\s*/u,'').trim();
     }
 
     function openMemoryDetail(index) {
@@ -6080,7 +6074,7 @@ function showAIResult(result) {
       const memoryDate = getMemoryDate(memory);
       const displayDate = memoryDate && !Number.isNaN(memoryDate.getTime())
         ? memoryDate.toLocaleDateString('ja-JP') : String(memory.date || '');
-      const reasons = getMemoryReasonByCriterion(memory.reason);
+      const reasons = getMemoryReasonByCriterion(memory.reason, memory.criterionReasons);
       const viewCount = Math.max(0, Number(memory.viewCount || 0));
       const recentViews = (Array.isArray(memory.viewHistory) ? memory.viewHistory : [])
         .filter(t => Number(t) <= Date.now() && Number(t) >= Date.now() - 30 * 86400000).length;
@@ -6103,11 +6097,10 @@ function showAIResult(result) {
         const level = Math.round(point);
         const bar = Array.from({length: 5}, (_, i) =>
           `<span class="memory-eval-segment ${i < level ? 'filled' : ''}"></span>`).join('');
-        const reason = shortMemoryEvaluationText(reasons.mapped[key]);
         return `<div class="memory-eval-item">
-          <div class="memory-eval-heading"><b>${CRITERIA_LABELS[key]}</b><b>${point} / 5</b></div>
-          <div class="memory-eval-bar" aria-hidden="true">${bar}</div>
-          <p class="memory-eval-reason">${escapeHtml(reason || '評価理由の記録がありません。')}</p>
+          <div class="memory-eval-heading"><b>${CRITERIA_LABELS[key]}</b><span>${point} / 5点</span></div>
+          <div class="memory-eval-bar" role="img" aria-label="${point} / 5">${bar}</div>
+          <p class="memory-eval-reason">${escapeHtml(reasons.mapped[key] || 'この項目の評価理由は記録されていません。')}</p>
         </div>`;
       }).join('');
 
@@ -6121,6 +6114,7 @@ function showAIResult(result) {
         <section class="memory-detail-section">
           <h4 class="memory-compact-heading" id="memoryEvaluationTitle">5項目のAI評価と理由</h4>
           <div class="memory-eval-items">${evaluationHtml}</div>
+          ${CRITERIA_ORDER.some(key => !reasons.mapped[key]) && cleanMemoryEvaluationText(reasons.raw) ? `<div class="memory-eval-fallback"><b>保存済みの評価理由（原文）</b><p>${escapeHtml(reasons.raw)}</p></div>` : ''}
           <div class="memory-eval-total"><span>5項目の合計評価</span><strong>${evaluationTotal} / 25点</strong></div>
         </section>
         <section class="memory-detail-section">

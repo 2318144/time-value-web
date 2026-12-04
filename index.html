@@ -78,7 +78,7 @@ function renderTutorialSandLegend(){
   ['future','将来への影響','未来につながる経験']
  ];
  const colorGuide='<section class="tutorial-sand-section"><div class="tutorial-sand-section-title">① 砂の色｜代表的な価値</div><p class="tutorial-sand-explain">AIが評価した5項目のうち、最も高い価値で色が決まります。</p><div class="tutorial-sand-color-list">'+colors.map(([key,label,meaning])=>'<span><i class="kyoto-demo-dot '+key+'"></i><span class="tutorial-color-text"><b>'+label+'</b><small>'+meaning+'</small></span></span>').join('')+'</div><small class="tutorial-sand-note">※最高点が同点なら、写真やコメントなどをもとにAIが代表的な価値を判断します。</small></section>';
- const sizes=[[5,'0点'],[8,'1〜5点'],[11,'6〜10点'],[15,'11〜15点'],[19,'16〜20点'],[23,'21〜25点']];
+ const sizes=[[0,'0点'],[5,'1〜5点'],[10,'6〜10点'],[15,'11〜15点'],[20,'16〜20点'],[25,'21〜25点']].map(([score,label])=>[getTotalScoreGrainSize(score),label]);
  const sizeGuide='<section class="tutorial-sand-section"><div class="tutorial-sand-section-title">② 砂の大きさ｜価値の高さ</div><p class="tutorial-sand-explain">5項目を各5点、合計25点満点で評価。合計が高いほど砂粒が大きくなります。</p><div class="tutorial-sand-size-list">'+sizes.map(([size,label],i)=>'<span><i class="tutorial-size-dot'+(i===0?' tutorial-zero-dot':'')+'" style="width:'+size+'px;height:'+size+'px"></i><small>'+label+'</small></span>').join('')+'</div><small class="tutorial-sand-note">※0点も小さな灰色の粒として表示します。砂粒の形はすべて円形です。</small></section>';
  return '<div class="tutorial-sand-guide tutorial-sand-guide-complete">'+colorGuide+sizeGuide+renderTutorialGlowLegend()+'</div>';
 }
@@ -93,7 +93,7 @@ function renderKyotoTutorialDemo(step){
  holder.hidden=false;
  const m=KYOTO_TUTORIAL_MEMORIES[kyotoTutorialSelected];
  const tiles='<div class="kyoto-demo-single-memory">'+kyotoDemoIllustration(m.demoScene)+'<strong>'+m.memoryTitle+'</strong><small>チュートリアル用の思い出（1件）</small></div>';
- const dots=KYOTO_TUTORIAL_MEMORIES.map(item=>'<span class="kyoto-demo-dot '+item.primaryCriterion+' demo-glow-'+getMemoryGlowLevel(item)+(getMemoryGlowLevel(item)===0?' demo-muted':'')+'" title="'+item.memoryTitle+'"></span>').join('');
+ const dots=KYOTO_TUTORIAL_MEMORIES.map(item=>{const size=getTotalScoreGrainSize(getMemoryTotalScore(item));return '<span class="kyoto-demo-dot '+item.primaryCriterion+' demo-glow-'+getMemoryGlowLevel(item)+(getMemoryGlowLevel(item)===0?' demo-muted':'')+'" style="width:'+size+'px;height:'+size+'px" title="'+item.memoryTitle+'"></span>';}).join('');
  const example='<div class="kyoto-demo-scene">'+kyotoDemoIllustration(m.demoScene)+'<div><strong>'+m.memoryTitle+'</strong><small>'+m.date+'｜'+m.category+'</small><p>'+m.memo+'</p></div></div>';
  if(step.demo==='intro')holder.innerHTML='<div class="kyoto-demo-label">清水寺の思い出（架空のデモデータ1件）</div>'+tiles+'<small>以降の説明では、この1件だけを使います。</small>';
  if(step.demo==='input')holder.innerHTML='<div class="kyoto-demo-label">登録する思い出の例</div>'+example+'<small>※ 実際の写真・AI通信は使用しません</small>';
@@ -4333,11 +4333,7 @@ function syncBirthdaySelects(){
 
             future: Number(memory.future || 0),
 
-            totalScore: Number(
-              memory.totalScore ??
-              memory.score ??
-              0
-            ),
+            totalScore: getMemoryTotalScore(memory),
 
             primaryCriterion:
               memory.primaryCriterion || "",
@@ -4777,7 +4773,7 @@ usedMemoryHistory:
 
       const target = periodMemories || getMemoriesForCurrentPeriod();
       const score = target.reduce(function(sum, memory) {
-        return sum + Number(memory.totalScore ?? memory.score ?? 0);
+        return sum + getMemoryTotalScore(memory);
       }, 0);
 
       summary.textContent =
@@ -4985,7 +4981,7 @@ function showAIResult(result) {
       const periodMemories = getMemoriesForCurrentPeriod();
 
       const periodTotalScore = periodMemories.reduce(function(sum, memory) {
-        return sum + Number(memory.totalScore ?? memory.score ?? 0);
+        return sum + getMemoryTotalScore(memory);
       }, 0);
 
       document.getElementById("totalScore").textContent = periodTotalScore;
@@ -5034,10 +5030,14 @@ function showAIResult(result) {
     }
 
     function clampCriterionScore(value) {
-      return Math.max(
-        0,
-        Math.min(5, Math.round(Number(value || 0)))
-      );
+      const number = Number(value);
+      return Number.isFinite(number) ? Math.max(0, Math.min(5, Math.round(number))) : 0;
+    }
+
+    // 表示する5項目を唯一の合計点の基準とする。
+    function getMemoryTotalScore(memory) {
+      const scores = getMemoryCriterionScores(memory);
+      return CRITERIA_ORDER.reduce((sum, key) => sum + scores[key], 0);
     }
 
     function getGrainSize(score) {
@@ -5086,16 +5086,15 @@ function showAIResult(result) {
     }
 
     function getTotalScoreGrainSize(totalScore) {
-      const score = Math.max(0, Math.min(25, Number(totalScore || 0)));
-
-      // 思い出全体の合計点を5段階に分ける。
-      // 価値が高いほど、粒を大きくして差を分かりやすくする。
-      if (score === 0) return 2; // 0点
-      if (score >= 21) return 20; // 21〜25点：最大
-      if (score >= 16) return 15; // 16〜20点：大
-      if (score >= 11) return 10; // 11〜15点：中
-      if (score >= 6)  return 5;  // 6〜10点：小
-      return 4;                   // 1〜5点：最小
+      const n = Number(totalScore);
+      const score = Number.isFinite(n) ? Math.max(0, Math.min(25, Math.round(n))) : 0;
+      // 従来のチュートリアルのサイズに統一する（0点＋5段階）。
+      if (score === 0) return 5;
+      if (score >= 21) return 23;
+      if (score >= 16) return 19;
+      if (score >= 11) return 15;
+      if (score >= 6) return 11;
+      return 8;
     }
 
     function getMemoryShape(memory) { return "sand"; }
@@ -5467,18 +5466,13 @@ function showAIResult(result) {
       memoriesOldestFirst.forEach(function(memory, index) {
 
         // 合計点
-        const totalValueScore = Number(
-          memory.totalScore ??
-          memory.score ??
-          0
-        );
+        const totalValueScore = getMemoryTotalScore(memory);
 
         // 色：5項目の中で代表となる価値
         const criterion =
           totalValueScore === 0
             ? "zero"
             : (
-              memory.primaryCriterion ||
               getPrimaryCriterion(memory)
             );
 
@@ -5561,26 +5555,7 @@ function showAIResult(result) {
     }
 
     function getPrimaryCriterion(scoreData) {
-      const scores = {
-        emotion: Number(scoreData?.emotion || 0),
-        learning: Number(
-          scoreData?.learning ??
-          scoreData?.meaning ??
-          scoreData?.experience ??
-          0
-        ),
-        rarity: Number(
-          scoreData?.rarity ??
-          scoreData?.special ??
-          0
-        ),
-        relationship: Number(
-          scoreData?.relationship ??
-          scoreData?.people ??
-          0
-        ),
-        future: Number(scoreData?.future || 0)
-      };
+      const scores = getMemoryCriterionScores(scoreData);
 
       const criterionOrder = [
         "emotion",
@@ -5604,7 +5579,7 @@ function showAIResult(result) {
       // 本当にAI判定を必須にするにはサーバーのプロンプト・返却形式も変更すること。
       const aiChoice = String(
         scoreData?.primaryCriterion ?? scoreData?.primary_criterion ?? ""
-      ).trim().toLowerCase();
+      ).trim().toLowerCase().replace(/^meaning$/, "learning");
       if (highestCriteria.includes(aiChoice)) return aiChoice;
       return highestCriteria[0] || "emotion";
     }
@@ -6069,8 +6044,7 @@ function showAIResult(result) {
 
       recordMemoryView(index);
       const scores = getMemoryCriterionScores(memory);
-      const primaryCriterion = memory.primaryCriterion ||
-        getPrimaryCriterion(scores);
+      const primaryCriterion = getPrimaryCriterion(memory);
       const memoryDate = getMemoryDate(memory);
       const displayDate = memoryDate && !Number.isNaN(memoryDate.getTime())
         ? memoryDate.toLocaleDateString('ja-JP') : String(memory.date || '');
@@ -6082,7 +6056,7 @@ function showAIResult(result) {
       const glowText = ['光なし（くすんだ色）', 'ブロンズ', 'シルバー', 'ゴールド', 'ダイヤモンド'][glowLevel];
       // 砂時計の描画と同じ判定を使う（色・大きさ・輝き）。
       // プレビューのみ見やすいようCSSで2倍表示し、判定値は変更しない。
-      const sandScore = Number(memory.totalScore ?? memory.score ?? CRITERIA_ORDER.reduce((sum, key) => sum + Math.max(0, Math.min(5, Number(scores[key]) || 0)), 0));
+      const sandScore = getMemoryTotalScore(memory);
       const sandCriterion = sandScore === 0 ? 'zero' : primaryCriterion;
       const sandSize = getTotalScoreGrainSize(sandScore);
       const sandClasses = 'value-grain ' + (CRITERIA_ORDER.includes(sandCriterion) || sandCriterion === 'zero' ? sandCriterion : 'zero') +
@@ -6090,8 +6064,7 @@ function showAIResult(result) {
       const photos = Array.isArray(memory.photos)
         ? memory.photos.filter(photo => typeof photo === 'string' && /^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(photo))
         : [];
-      const evaluationTotal = CRITERIA_ORDER.reduce((sum, key) =>
-        sum + Math.max(0, Math.min(5, Number(scores[key]) || 0)), 0);
+      const evaluationTotal = sandScore;
       const evaluationHtml = CRITERIA_ORDER.map(key => {
         const point = Math.max(0, Math.min(5, Number(scores[key]) || 0));
         const level = Math.round(point);
@@ -6130,7 +6103,7 @@ function showAIResult(result) {
           <div class="memory-reflection-grid">
             <div><small>閲覧回数（累計）</small><strong>${viewCount}回</strong></div>
             <div class="memory-current-sand-card">
-              <small>現在の砂</small>
+              <small>現在の砂（2倍表示）</small>
               <div class="memory-current-sand-stage" aria-label="現在の砂の状態：${escapeHtml(glowText)}">
                 <span class="${sandClasses}" style="width:${sandSize}px;height:${sandSize}px" aria-hidden="true"></span>
               </div>

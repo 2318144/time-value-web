@@ -2269,10 +2269,11 @@ body.home-fit-mode #homeView .score-box #timeText {
       <h2 class="view-heading">思い出を記録</h2>
       <p class="view-description">写真やメモから、思い出の価値をAIで評価します。</p>
       <div class="form-box">
-        <label>写真を複数選択</label>
+        <label for="photoInput">写真を選択（最大3枚）</label>
+        <p class="criteria-note">1つの思い出につき1〜3枚の写真を選択してください。</p>
         <input type="file" accept="image/*" id="photoInput" multiple>
 
-        <div class="photo-count" id="photoCount">選択された写真：0枚</div>
+        <div class="photo-count" id="photoCount">選択された写真：0 / 3枚</div>
         <div class="preview-area" id="previewArea"></div>
 
         <!-- カレンダー連携は任意。予定はAI分析用の撮影日文脈にも活用する -->
@@ -2592,6 +2593,9 @@ body.home-fit-mode #homeView .score-box #timeText {
     const MAX_VALUE_SCORE = 500;
     const DEFAULT_TIMER_DURATION = 24 * 60 * 60;
     const MAX_HISTORY_FOR_AI = 20;
+    const MAX_MEMORY_PHOTOS = 3;
+    let photoSelectionRevision = 0;
+    let photoSelectionPending = false;
 
     const APP_TIME_ZONE = "Asia/Tokyo";
 
@@ -3591,7 +3595,11 @@ function syncBirthdaySelects(){
     }
 
     document.getElementById("photoInput").addEventListener("change", async function(event) {
-      const files = event.target.files;
+      const revision = ++photoSelectionRevision;
+      let files = Array.from(event.target.files);
+      const overLimit = files.length > MAX_MEMORY_PHOTOS;
+      if (overLimit) { event.target.value = ""; files = []; }
+      photoSelectionPending = files.length > 0;
       const previewArea = document.getElementById("previewArea");
       const photoDebug = document.getElementById("photoDebug");
 
@@ -3604,7 +3612,14 @@ function syncBirthdaySelects(){
       }
 
       document.getElementById("photoCount").textContent =
-        "選択された写真：" + files.length + "枚";
+        "選択された写真：" + files.length + " / " + MAX_MEMORY_PHOTOS + "枚";
+
+      if (!files.length) {
+        updatePhotoDebug();
+        if (overLimit) ons.notification.alert("写真は最大3枚まで選択できます。1〜3枚を選び直してください。");
+        return;
+      }
+      try {
 
       for (const file of files) {
         const photoInfo = await getPhotoInfo(file);
@@ -3620,6 +3635,7 @@ function syncBirthdaySelects(){
           );
         }
 
+        if (revision !== photoSelectionRevision) return;
         selectedPhotoContexts.push({
           fileName: photoInfo.fileName,
           fileType: photoInfo.fileType,
@@ -3642,15 +3658,31 @@ function syncBirthdaySelects(){
         });
 
         updatePhotoDebug();
-        previewPhoto(file, previewArea);
+        previewPhoto(file, previewArea, revision);
       }
       await renderPhotoDateCalendarEvents();
+      } catch (error) {
+        if (revision === photoSelectionRevision) {
+          photoSelectionRevision++;
+          photoSelectionPending = false;
+          event.target.value = "";
+          selectedPhotoContexts = [];
+          previewArea.innerHTML = "";
+          document.getElementById("photoCount").textContent = "選択された写真：0 / 3枚";
+          updatePhotoDebug();
+          renderPhotoDateCalendarEvents();
+          ons.notification.alert("写真情報を取得できませんでした。写真を選び直してください。");
+        }
+      } finally {
+        if (revision === photoSelectionRevision) photoSelectionPending = false;
+      }
     });
 
-    function previewPhoto(file, previewArea) {
+    function previewPhoto(file, previewArea, revision) {
       const reader = new FileReader();
 
       reader.onload = function(e) {
+        if (revision !== photoSelectionRevision) return;
         const img = document.createElement("img");
         img.src = e.target.result;
         previewArea.appendChild(img);
@@ -4090,6 +4122,15 @@ function syncBirthdaySelects(){
 
       if (files.length === 0) {
         ons.notification.alert("思い出を判断する写真を1枚以上選択してください");
+        return;
+      }
+
+      if (files.length > MAX_MEMORY_PHOTOS) {
+        ons.notification.alert("写真は最大3枚まで選択できます。");
+        return;
+      }
+      if (photoSelectionPending) {
+        ons.notification.alert("写真情報を取得中です。取得完了後に記録してください。");
         return;
       }
 
@@ -6311,11 +6352,13 @@ function showAIResult(result) {
     }
 
     function clearInputForm() {
+      photoSelectionRevision++;
+      photoSelectionPending = false;
       document.getElementById("memo").value = "";
       document.getElementById("photoInput").value = "";
       document.getElementById("previewArea").innerHTML = "";
       document.getElementById("photoCount").textContent =
-        "選択された写真：0枚";
+        "選択された写真：0 / 3枚";
 
       selectedPhotoContexts = [];
 

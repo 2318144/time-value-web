@@ -2639,14 +2639,194 @@ body.home-fit-mode #homeView .score-box #timeText {
     // ==============================
     // 状態変数
     // ==============================
-    let memories = readStorageJson(
-      STORAGE_KEYS.memories,
-      []
-    );
+    // 思い出はIndexedDBに保存し、起動時には文章・評価のみ読み込む。
+    let memories = [];
+    let totalScore = 0;
+    let memoryStorageState = "loading";
+    let memoryDatabase = null;
+    let memoryResetBusy = false;
+    let memoryDetailRevision = 0;
+    let historyPhotoObserver = null;
+    const historyPhotoUrls = new Set();
+    const detailPhotoUrls = new Set();
 
-    let totalScore = Number(
-      localStorage.getItem(STORAGE_KEYS.totalScore)
-    ) || 0;
+    // localStorageからの移行を含め、保存成功はトランザクション完了で判定する。
+    const MEMORY_DB_NAME = "timeValueMemoriesDB";
+    const MEMORY_DB_VERSION = 1;
+    const MEMORY_RECORD_STORE = "records";
+    const MEMORY_PHOTO_STORE = "photos";
+    const MEMORY_META_STORE = "meta";
+
+    function memoryStorageError(error) {
+      const e = new Error(error?.name === "QuotaExceededError"
+        ? "ブラウザの保存領域が不足しています。写真を含む思い出は保存できませんでした。空き容量を確認してください。"
+        : "思い出データの保存・読み込みに失敗しました。ブラウザの保存設定を確認し、再読み込みしてください。");
+      e.name = "MemoryStorageError";
+      e.cause = error;
+      return e;
+    }
+
+    function openMemoryDatabase() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error("IndexedDB unavailable")); return; }
+        const request = indexedDB.open(MEMORY_DB_NAME, MEMORY_DB_VERSION);
+        let blocked = false;
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(MEMORY_RECORD_STORE)) db.createObjectStore(MEMORY_RECORD_STORE, {keyPath:"storageId", autoIncrement:true});
+          if (!db.objectStoreNames.contains(MEMORY_PHOTO_STORE)) db.createObjectStore(MEMORY_PHOTO_STORE);
+          if (!db.objectStoreNames.contains(MEMORY_META_STORE)) db.createObjectStore(MEMORY_META_STORE);
+        };
+        request.onerror = () => reject(request.error);
+        request.onblocked = () => { blocked = true; reject(new Error("IndexedDB blocked")); };
+        request.onsuccess = () => {
+          const db = request.result;
+          if (blocked) { db.close(); return; }
+          db.onversionchange = () => { db.close(); memoryStorageState = "error"; };
+          resolve(db);
+        };
+      });
+    }
+
+    function memoryTransaction(stores, mode, work) {
+      return new Promise((resolve, reject) => {
+        if (!memoryDatabase) { reject(new Error("Database unavailable")); return; }
+        const tx = memoryDatabase.transaction(stores, mode);
+        let result, failure;
+        tx.oncomplete = () => resolve(result);
+        tx.onabort = () => reject(failure || tx.error || new Error("Transaction aborted"));
+        const fail = e => { failure = e; try { tx.abort(); } catch (_) { reject(e); } };
+        const setResult = value => { result = value; };
+        try { work(tx, setResult, fail); } catch (e) { fail(e); }
+      });
+    }
+
+    function legacyPhotoToBlob(photo) {
+      if (photo instanceof Blob) return photo;
+      if (typeof photo !== "string") throw new Error("Invalid legacy photo");
+      const match = /^data:(image\/[a-z0-9.+-]+);base64,([\s\S]+)$/i.exec(photo);
+      if (!match) throw new Error("Invalid legacy photo format");
+      const binary = atob(match[2]);
+      const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+      return new Blob([bytes], {type:match[1]});
+    }
+
+    // 写真と評価は同じトランザクションで保存する。片方だけ成功することはない。
+    function insertMemoryRecord(tx, memory, photos, done, fail) {
+      const record = {...memory};
+      delete record.photos;
+      delete record.storageId;
+      record.savedPhotoCount = photos.length;
+      const request = tx.objectStore(MEMORY_RECORD_STORE).add(record);
+      request.onsuccess = () => {
+        try {
+          record.storageId = request.result;
+          tx.objectStore(MEMORY_PHOTO_STORE).put(photos, record.storageId);
+          done(record);
+        } catch (e) { fail(e); }
+      };
+    }
+
+    async function initializeMemoryStorage() {
+      memoryDatabase = await openMemoryDatabase();
+      // マーカーも同時に書き込むため、途中失敗や再起動で重複移行しない。
+      await memoryTransaction([MEMORY_RECORD_STORE, MEMORY_PHOTO_STORE, MEMORY_META_STORE], "readwrite", (tx, done, fail) => {
+        const meta = tx.objectStore(MEMORY_META_STORE);
+        const marker = meta.get("legacyMigrated");
+        marker.onsuccess = () => {
+          try {
+            if (marker.result === true) { done(true); return; }
+            const raw = localStorage.getItem(STORAGE_KEYS.memories);
+            const old = raw === null ? [] : JSON.parse(raw);
+            if (!Array.isArray(old)) throw new Error("Invalid legacy memories");
+            // 古い順にIDを付け、従来の新しい順の表示を維持する。
+            for (const memory of [...old].reverse()) {
+              const photos = (Array.isArray(memory.photos) ? memory.photos : []).map(legacyPhotoToBlob);
+              insertMemoryRecord(tx, memory, photos, () => {}, fail);
+            }
+            meta.put(true, "legacyMigrated");
+            done(true);
+          } catch (e) { fail(e); }
+        };
+      });
+      // 移行の完了が確認できた場合だけ、容量を占める旧データを削除する。
+      // 移行に失敗した場合はここへ到達せず、旧データをそのまま残す。
+      try {
+        localStorage.removeItem(STORAGE_KEYS.memories);
+        localStorage.removeItem(STORAGE_KEYS.totalScore);
+      } catch (e) { console.warn("旧保存領域の整理に失敗", e); }
+      const records = await memoryTransaction([MEMORY_RECORD_STORE], "readonly", (tx, done) => {
+        const request = tx.objectStore(MEMORY_RECORD_STORE).getAll();
+        request.onsuccess = () => done(request.result);
+      });
+      memories = records.sort((a,b) => b.storageId - a.storageId);
+      totalScore = memories.reduce((sum,m) => sum + getMemoryTotalScore(m), 0);
+      memoryStorageState = "ready";
+    }
+
+    function isMemoryStorageReady(showMessage = true) {
+      if (memoryStorageState === "ready" && !memoryResetBusy) return true;
+      if (showMessage) ons.notification.alert(memoryStorageState === "error"
+        ? "思い出の保存領域を開けませんでした。ページを再読み込みしてください。"
+        : "思い出データを準備中です。少し時間をおいて再度操作してください。");
+      return false;
+    }
+
+    async function storeNewMemory(memory, photos) {
+      try {
+        return await memoryTransaction([MEMORY_RECORD_STORE, MEMORY_PHOTO_STORE], "readwrite", (tx, done, fail) => {
+          insertMemoryRecord(tx, memory, photos, done, fail);
+        });
+      } catch (e) { throw memoryStorageError(e); }
+    }
+
+    function loadMemoryPhotos(storageId) {
+      return memoryTransaction([MEMORY_PHOTO_STORE], "readonly", (tx, done) => {
+        const request = tx.objectStore(MEMORY_PHOTO_STORE).get(storageId);
+        request.onsuccess = () => done(Array.isArray(request.result) ? request.result : []);
+      });
+    }
+
+    function releasePhotoUrls(urls) {
+      for (const url of urls) URL.revokeObjectURL(url);
+      urls.clear();
+    }
+
+    function clearHistoryPhotoResources() {
+      if (historyPhotoObserver) historyPhotoObserver.disconnect();
+      historyPhotoObserver = null;
+      releasePhotoUrls(historyPhotoUrls);
+    }
+
+    function loadHistoryThumbnail(holder, memory, title) {
+      if (!holder || !memory.savedPhotoCount) return;
+      const load = async () => {
+        try {
+          const photos = await loadMemoryPhotos(memory.storageId);
+          if (!holder.isConnected || !(photos[0] instanceof Blob)) return;
+          const img = document.createElement("img");
+          img.alt = title + "の写真";
+          img.loading = "lazy";
+          const url = URL.createObjectURL(photos[0]);
+          historyPhotoUrls.add(url);
+          img.src = url;
+          holder.replaceChildren(img);
+        } catch (e) { console.warn("サムネイル読み込み失敗", e); }
+      };
+      if (!("IntersectionObserver" in window)) { load(); return; }
+      // 一覧で画面付近に来た写真だけをDBから読み込む。
+      if (!historyPhotoObserver) {
+        historyPhotoObserver = new IntersectionObserver(entries => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            historyPhotoObserver?.unobserve(entry.target);
+            entry.target.loadMemoryThumbnail?.();
+          }
+        }, {rootMargin:"160px"});
+      }
+      holder.loadMemoryThumbnail = load;
+      historyPhotoObserver.observe(holder);
+    }
 
     let userProfile = readStorageJson(
       STORAGE_KEYS.userProfile,
@@ -2725,13 +2905,20 @@ body.home-fit-mode #homeView .score-box #timeText {
     // ==============================
     // 初期化
     // ==============================
-    window.onload = function() {
+    window.onload = async function() {
+      try {
+        await initializeMemoryStorage();
+      } catch (error) {
+        console.error("思い出データの初期化に失敗", error);
+        memoryStorageState = "error";
+        ons.notification.alert("思い出の保存領域を開けませんでした。既存データを消去せず、ページを再読み込みしてください。");
+      }
       updateDebug(
         "状態：アプリ起動完了<br>" +
         "AIサーバー：接続確認前<br>" +
         "Googleカレンダー：初期化中"
       );
-      refreshProfileAge();
+      if (memoryStorageState === "ready") refreshProfileAge();
       refreshCategorySelects();
 
       const birthdayInput =
@@ -2744,12 +2931,16 @@ body.home-fit-mode #homeView .score-box #timeText {
 
       initializePeriodFilter();
       organizeAppViews();
-      initializeTimerSettings();
+      try { initializeTimerSettings(); } catch (error) { console.warn("タイマー設定読み込み失敗", error); }
       updateDisplay();
       startTimer();
       initializeGoogleCalendarApi();
       updateInputCalendarConnectionState();
       renderPhotoDateCalendarEvents();
+      document.getElementById("memoryDetailDialog")?.addEventListener("posthide", () => {
+        memoryDetailRevision++;
+        releasePhotoUrls(detailPhotoUrls);
+      });
     };
 
     // ==============================
@@ -4093,7 +4284,7 @@ function syncBirthdaySelects(){
               canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio));
               canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio));
               canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-              resolve(canvas.toDataURL('image/jpeg', 0.65));
+              canvas.toBlob(resolve, 'image/jpeg', 0.65);
             } catch (_) { resolve(null); }
           };
           img.src = reader.result;
@@ -4104,9 +4295,12 @@ function syncBirthdaySelects(){
 
     async function prepareMemoryPhotos(files) {
       const photos = [];
-      for (const file of Array.from(files).slice(0, 8)) {
+      for (const file of Array.from(files).slice(0, MAX_MEMORY_PHOTOS)) {
         const data = await makeMemoryPhotoData(file);
-        if (data) photos.push(data);
+        if (!(data instanceof Blob) || !data.size) {
+          throw new Error("写真を保存用に変換できませんでした。JPEGやPNGの写真を選び直してください。");
+        }
+        photos.push(data);
       }
       return photos;
     }
@@ -4116,6 +4310,7 @@ function syncBirthdaySelects(){
     // ==============================
     async function addMemoryByAI() {
       if (memoryAiBusy) return; // 二重送信を防止
+      if (!isMemoryStorageReady()) return;
       const files = document.getElementById("photoInput").files;
       const memo = document.getElementById("memo").value;
       const category = document.getElementById("category").value;
@@ -4146,6 +4341,8 @@ function syncBirthdaySelects(){
           "AIサーバー：写真と情報を送信しています"
         );
 
+        // 保存可能な画像に変換できることを、AI通信前に確認する。
+        const memoryPhotos = await prepareMemoryPhotos(files);
         const rawAIResult = await analyzeWithAI(
           files,
           category,
@@ -4165,12 +4362,10 @@ function syncBirthdaySelects(){
           escapeHtml(CRITERIA_LABELS[getPrimaryCriterion(aiResult)] || "未分類")
         );
 
-        const memoryPhotos = await prepareMemoryPhotos(files);
         const memory = {
           category,
           memo,
           photoCount: files.length,
-          photos: memoryPhotos,
 
           // 閲覧回数は人間側の関心を表す。形は円形固定
           favorite: false,
@@ -4246,27 +4441,12 @@ function syncBirthdaySelects(){
           date: new Date().toLocaleString("ja-JP")
         };
 
-        memories.unshift(memory);
+        // 写真・評価の保存が両方完了してから画面に反映する。
+        const savedMemory = await storeNewMemory(memory, memoryPhotos);
+        memories.unshift(savedMemory);
         totalScore += aiResult.totalScore;
-
-        try {
-          localStorage.setItem(STORAGE_KEYS.memories, JSON.stringify(memories));
-        } catch (storageError) {
-          // 端末の保存容量が足りない場合も、思い出の文章・評価は優先して残す。
-          memory.photos = [];
-          try {
-            localStorage.setItem(STORAGE_KEYS.memories, JSON.stringify(memories));
-            ons.notification.alert('端末の保存容量が不足したため、写真を除いて思い出を保存しました。');
-          } catch (_) {
-            memories.shift();
-            totalScore -= aiResult.totalScore;
-            throw new Error('端末の保存容量が不足し、思い出を保存できませんでした。');
-          }
-        }
-        localStorage.setItem(
-          STORAGE_KEYS.totalScore,
-          String(totalScore)
-        );
+        // 対応ブラウザでは自動削除されにくい永続ストレージを要求（許可はブラウザ次第）。
+        if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 
         // AI評価結果は保存済み。入力画面にはAIコメントを出さず完了案内を表示する。
         clearInputForm();
@@ -4277,6 +4457,11 @@ function syncBirthdaySelects(){
 
       } catch (error) {
         console.error(error);
+        if (error.name === "MemoryStorageError" || /写真を保存用に変換/.test(error.message || "")) {
+          updateDebug("状態：記録できません<br>原因：" + escapeHtml(error.message));
+          ons.notification.alert(error.message);
+          return;
+        }
 
         updateDebug(
           "状態：評価できません<br>" +
@@ -5933,7 +6118,12 @@ function showAIResult(result) {
 
     function renderHistory() {
       const history = document.getElementById("history");
+      clearHistoryPhotoResources();
       history.innerHTML = "";
+      if (memoryStorageState !== "ready") {
+        history.textContent = memoryStorageState === "error" ? "思い出の読み込みに失敗しました。再読み込みしてください。" : "思い出を読み込み中です…";
+        return;
+      }
 
       if (memories.length === 0) {
         history.innerHTML =
@@ -6004,11 +6194,6 @@ function showAIResult(result) {
           }
         };
 
-        // 写真が保存されている記録だけ、最初の1枚をサムネイルに使用
-        const firstPhoto = Array.isArray(memory.photos)
-          ? memory.photos.find(photo => typeof photo === "string" && /^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(photo))
-          : null;
-
         div.innerHTML = `
           <div class="history-card-layout">
             <div class="history-card-text">
@@ -6030,14 +6215,13 @@ function showAIResult(result) {
               </div>
             </div>
             <div class="history-card-thumbnail" aria-label="思い出の写真">
-              ${firstPhoto
-                ? `<img src="${firstPhoto}" alt="${escapeHtml(title)}の写真" loading="lazy">`
-                : `<span class="history-card-thumbnail-placeholder" aria-label="写真なし">▧</span>`}
+              <span class="history-card-thumbnail-placeholder" aria-label="${memory.savedPhotoCount ? '写真読み込み待ち' : '写真なし'}">▧</span>
             </div>
           </div>
         `;
 
         history.appendChild(div);
+        loadHistoryThumbnail(div.querySelector(".history-card-thumbnail"), memory, title);
       });
     }
 
@@ -6077,13 +6261,20 @@ function showAIResult(result) {
         .replace(/^\s*理由(?:は|[:：])\s*/u,'').trim();
     }
 
-    function openMemoryDetail(index) {
+    async function openMemoryDetail(index) {
+      if (!isMemoryStorageReady()) return;
+      const revision = ++memoryDetailRevision;
       const memory = memories[index];
       const dialog = document.getElementById('memoryDetailDialog');
       const content = document.getElementById('memoryDetailContent');
       if (!memory || !dialog || !content) return;
 
-      recordMemoryView(index);
+      try { await recordMemoryView(index); }
+      catch (error) {
+        console.error(error);
+        ons.notification.toast("閲覧回数を保存できませんでした。", {timeout:2500});
+      }
+      if (revision !== memoryDetailRevision || !isMemoryStorageReady(false)) return;
       const scores = getMemoryCriterionScores(memory);
       const primaryCriterion = getPrimaryCriterion(memory);
       const memoryDate = getMemoryDate(memory);
@@ -6102,9 +6293,17 @@ function showAIResult(result) {
       const sandSize = getTotalScoreGrainSize(sandScore);
       const sandClasses = 'value-grain ' + (CRITERIA_ORDER.includes(sandCriterion) || sandCriterion === 'zero' ? sandCriterion : 'zero') +
         ' shape-sand memory-glow-' + glowLevel + (glowLevel === 0 ? ' memory-view-zero' : '');
-      const photos = Array.isArray(memory.photos)
-        ? memory.photos.filter(photo => typeof photo === 'string' && /^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(photo))
-        : [];
+      // 詳細を開いた時だけ写真を読み込む。評価表示は写真読み込み失敗時も維持する。
+      let photoBlobs = [], photoReadFailed = false;
+      try { photoBlobs = await loadMemoryPhotos(memory.storageId); }
+      catch (error) { photoReadFailed = true; console.error(error); }
+      if (revision !== memoryDetailRevision || !isMemoryStorageReady(false)) return;
+      releasePhotoUrls(detailPhotoUrls);
+      const photos = photoBlobs.filter(photo => photo instanceof Blob).map(photo => {
+        const url = URL.createObjectURL(photo);
+        detailPhotoUrls.add(url);
+        return url;
+      });
       const evaluationTotal = sandScore;
       const evaluationHtml = CRITERIA_ORDER.map(key => {
         const point = Math.max(0, Math.min(5, Number(scores[key]) || 0));
@@ -6136,7 +6335,7 @@ function showAIResult(result) {
           <div class="memory-detail-photo-grid">
             ${photos.length
               ? photos.map((photo, i) => `<img src="${photo}" alt="判断に使用した写真 ${i + 1}" loading="lazy">`).join('')
-              : '<p class="memory-detail-photo-note">保存された写真データがないため、表示できません。</p>'}
+              : `<p class="memory-detail-photo-note">${photoReadFailed ? '写真を読み込めませんでした。再度開いてください。' : '保存された写真データがないため、表示できません。'}</p>`}
           </div>
         </section>
         <section class="memory-detail-section">
@@ -6158,6 +6357,8 @@ function showAIResult(result) {
     }
 
     function closeMemoryDetail() {
+      memoryDetailRevision++;
+      releasePhotoUrls(detailPhotoUrls);
       const dialog = document.getElementById("memoryDetailDialog");
       if (dialog) dialog.hide();
     }
@@ -6165,26 +6366,33 @@ function showAIResult(result) {
     // ==============================
     // お気に入り・見返し回数
     // ==============================
-    function saveMemoriesAndRefresh() {
-      localStorage.setItem(
-        STORAGE_KEYS.memories,
-        JSON.stringify(memories)
-      );
-
-      renderHistory();
-      initializePeriodFilter();
-      updateValueDisplay();
-    }
-
-    // 思い出の詳細を開いた時に自動で閲覧を記録する。
-    function recordMemoryView(index) {
-      if (index < 0 || index >= memories.length) return;
-      memories[index].viewCount = Math.max(0, Number(memories[index].viewCount || 0)) + 1;
-      const now = Date.now();
-      const history = Array.isArray(memories[index].viewHistory) ? memories[index].viewHistory : [];
-      memories[index].viewHistory = history.filter(t => Number(t) >= now - 30 * 86400000 && Number(t) <= now);
-      memories[index].viewHistory.push(now);
-      saveMemoriesAndRefresh();
+    // 閲覧回数は対象の1件だけを更新する。写真を書き直さない。
+    async function recordMemoryView(index) {
+      const memory = memories[index];
+      if (!memory || !isMemoryStorageReady(false)) return;
+      const updated = await memoryTransaction([MEMORY_RECORD_STORE], "readwrite", (tx, done, fail) => {
+        const store = tx.objectStore(MEMORY_RECORD_STORE);
+        const request = store.get(memory.storageId);
+        request.onsuccess = () => {
+          try {
+            const record = request.result;
+            if (!record) throw new Error("Memory not found");
+            record.viewCount = Math.max(0, Number(record.viewCount || 0)) + 1;
+            const now = Date.now();
+            const history = Array.isArray(record.viewHistory) ? record.viewHistory : [];
+            record.viewHistory = history.filter(t => Number(t) >= now - 30 * 86400000 && Number(t) <= now);
+            record.viewHistory.push(now);
+            store.put(record);
+            done(record);
+          } catch (e) { fail(e); }
+        };
+      });
+      Object.assign(memory, updated);
+      if (!memoryResetBusy) {
+        renderHistory();
+        initializePeriodFilter();
+        updateValueDisplay();
+      }
     }
 
     // ==============================
@@ -6196,7 +6404,8 @@ function showAIResult(result) {
           remainingTime = Math.max(0, Math.floor((timerEndAt - Date.now()) / 1000));
         } else if (remainingTime > 0) remainingTime--;
 
-        localStorage.setItem(STORAGE_KEYS.remainingTime, remainingTime);
+        try { localStorage.setItem(STORAGE_KEYS.remainingTime, remainingTime); }
+        catch (error) { console.warn("残り時間の保存に失敗", error); }
 
         updateTimeDisplay();
       }, 1000);
@@ -6379,21 +6588,29 @@ function showAIResult(result) {
     // リセット
     // ==============================
     function resetValueData() {
+      if (memoryAiBusy || !isMemoryStorageReady()) return;
       ons.notification.confirm("価値の砂と記録をリセットしますか？")
-        .then(function(answer) {
-          if (answer === 1) {
+        .then(async function(answer) {
+          if (answer !== 1 || memoryAiBusy || !isMemoryStorageReady()) return;
+          memoryResetBusy = true;
+          memoryDetailRevision++;
+          try {
+            await memoryTransaction([MEMORY_RECORD_STORE, MEMORY_PHOTO_STORE], "readwrite", (tx) => {
+              tx.objectStore(MEMORY_RECORD_STORE).clear();
+              tx.objectStore(MEMORY_PHOTO_STORE).clear();
+            });
+            // 移行マーカーは残し、リセット済みの旧データが復活しないようにする。
             memories = [];
             totalScore = 0;
-
-            localStorage.removeItem(STORAGE_KEYS.memories);
-            localStorage.removeItem(STORAGE_KEYS.totalScore);
-
+            closeMemoryDetail();
             document.getElementById("aiResultBox").style.display = "none";
-
             updateDebug("価値の砂と記録をリセットしました。");
             initializePeriodFilter();
             updateDisplay();
-          }
+          } catch (error) {
+            console.error(error);
+            ons.notification.alert("記録をリセットできませんでした。保存済みデータは変更していません。");
+          } finally { memoryResetBusy = false; }
         });
     }
 

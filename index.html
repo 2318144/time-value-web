@@ -2278,6 +2278,12 @@ body.home-fit-mode #homeView .score-box #timeText {
   #tutorialPanel .tutorial-sand-color-list .tutorial-color-text > small {font-size:11px!important;}
 }
 </style>
+<style id="memory-single-delete-20261209">
+/* 誤操作を防ぐため削除操作は思い出詳細の最下部に配置 */
+.memory-delete-section{padding-top:14px!important;text-align:center}
+.memory-delete-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:10px 17px;border:1px solid #e5b1ac;border-radius:10px;background:#fffafa;color:#ae443c;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.memory-delete-button:focus-visible{outline:2px solid #b8433b;outline-offset:3px}
+</style>
 </head>
 
 <body>
@@ -6209,6 +6215,9 @@ function showAIResult(result) {
           </div>
           <p class="memory-behavior-note">直近30日：${recentViews}回閲覧。砂の大きさはAI評価、輝きは閲覧回数で変化します。</p>
         </section>
+        <section class="memory-detail-section memory-delete-section">
+          <button type="button" class="memory-delete-button" onclick="deleteSingleMemory(${index})" aria-label="この思い出を削除する">🗑 この思い出を削除</button>
+        </section>
       `;
       dialog.show();
     }
@@ -6216,6 +6225,39 @@ function showAIResult(result) {
     function closeMemoryDetail() {
       const dialog = document.getElementById("memoryDetailDialog");
       if (dialog) dialog.hide();
+    }
+
+    // 一件だけ削除。確認後、対象の思い出と対応する砂粒・集計を更新する。
+    async function deleteSingleMemory(index) {
+      const target = memories[index];
+      if (!target) return;
+      const title = String(target.memoryTitle || target.summary || 'この思い出');
+      const answer = await ons.notification.confirm(
+        '「' + escapeHtml(title) + '」を削除しますか？\n写真・AI評価・閲覧履歴も削除され、元に戻せません。',
+        { title: '思い出を削除', buttonLabels: ['キャンセル', '削除する'] }
+      );
+      if (answer !== 1) return;
+      // 確認ダイアログ表示中に記録順が変わっても、別の思い出を削除しない。
+      const actualIndex = memories.indexOf(target);
+      if (actualIndex === -1) return;
+      const newMemories = memories.filter((_, i) => i !== actualIndex);
+      const newTotal = newMemories.reduce((sum, memory) => {
+        const score = Number(memory.totalScore ?? memory.score ?? 0);
+        return sum + (Number.isFinite(score) ? score : 0);
+      }, 0);
+      try {
+        localStorage.setItem(STORAGE_KEYS.memories, JSON.stringify(newMemories));
+        localStorage.setItem(STORAGE_KEYS.totalScore, String(newTotal));
+      } catch (error) {
+        ons.notification.alert('保存データの更新に失敗したため、削除できませんでした。');
+        return;
+      }
+      memories = newMemories;
+      totalScore = newTotal;
+      closeMemoryDetail();
+      initializePeriodFilter();
+      updateDisplay();
+      ons.notification.toast('思い出を1件削除しました。', { timeout: 1800 });
     }
 
     // ==============================

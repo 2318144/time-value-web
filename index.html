@@ -1368,8 +1368,8 @@ body,ons-page,.page__background{background:#f8f5f0!important}
 </style>
 <style>
 /* ガラスの内壁に沿って砂を切り抜く。時間による砂量の更新は内側要素に適用 */
-.hourglass .sand-top-clip{position:absolute;inset:0;z-index:1;clip-path:polygon(17% 4%,83% 4%,88% 8%,89% 15%,85% 23%,77% 32%,66% 41%,54% 49%,46% 49%,34% 41%,23% 32%,15% 23%,11% 15%,12% 8%);pointer-events:none}
-.hourglass .sand-top-clip .top-sand{position:absolute;inset:0!important;width:100%!important;height:100%!important;clip-path:inset(0 0 0 0);pointer-events:auto;opacity:.9}
+.hourglass .sand-top-clip{position:absolute;inset:0;z-index:1;clip-path:polygon(17% 4%,83% 4%,88% 8%,89% 15%,85% 23%,77% 32%,66% 41%,54% 49%,46% 49%,34% 41%,23% 32%,15% 23%,11% 15%,12% 8%);pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.hourglass .sand-top-clip .top-sand{position:absolute;inset:0!important;width:100%!important;height:100%!important;clip-path:inset(0 0 0 0);pointer-events:none;opacity:.9}
 .hourglass .sand-bottom-clip{position:absolute;inset:0;z-index:3;clip-path:polygon(46% 51%,54% 51%,65% 59%,77% 68%,86% 79%,90% 89%,88% 95%,82% 97%,18% 97%,12% 95%,10% 89%,14% 79%,23% 68%,35% 59%);pointer-events:none}
 .hourglass .sand-bottom-clip .bottom-sand{position:absolute;left:0!important;bottom:0!important;width:100%!important;height:100%!important;clip-path:none!important;pointer-events:auto}
 .hourglass .sand-top-clip:focus-within,.hourglass .sand-bottom-clip:focus-within{outline:none}
@@ -2322,7 +2322,7 @@ body.home-fit-mode #homeView .score-box #timeText {
         </div>
       </div>
       <div class="hourglass" aria-label="5項目の価値を色と粒の大きさで表した砂時計">
-        <div class="sand-top-clip"><div class="top-sand" id="topSand" role="button" tabindex="0" aria-label="砂時計の時間設定を開く" title="タップして砂時計の時間を設定" onclick="openHourglassTimerSettings()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openHourglassTimerSettings();}"></div></div>
+        <div class="sand-top-clip" role="button" tabindex="0" aria-label="砂時計の時間設定を開く" title="タップして砂時計の時間を設定" onclick="openHourglassTimerSettings()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openHourglassTimerSettings();}"><div class="top-sand" id="topSand" aria-hidden="true"></div></div>
         <div class="neck-sand" id="neckSand"></div>
 <svg class="glass-shell" viewBox="0 0 190 320" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="glassEdge" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#937b61" stop-opacity=".55"/><stop offset=".13" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#b69a75" stop-opacity=".35"/><stop offset=".8" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#9c7957" stop-opacity=".65"/></linearGradient><linearGradient id="glassLight" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff" stop-opacity=".48"/><stop offset=".25" stop-color="#fff" stop-opacity=".02"/><stop offset=".72" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".4"/></linearGradient></defs><path d="M 27 9 C 2 13 13 56 27 83 C 42 111 74 145 91 158 C 74 178 41 214 26 245 C 10 279 5 310 31 312 L 159 312 C 185 310 180 279 164 245 C 149 214 116 178 99 158 C 116 145 148 111 163 83 C 177 56 188 13 163 9 Z" fill="url(#glassLight)" stroke="url(#glassEdge)" stroke-width="5"/><ellipse cx="95" cy="9" rx="68" ry="6" fill="#fff9e9" fill-opacity=".35" stroke="#a98c6c" stroke-opacity=".65" stroke-width="2.5"/><path d="M31 312 Q95 319 159 312" fill="none" stroke="#b69a79" stroke-opacity=".38" stroke-width="1.5"/><path d="M30 24 C 21 60 49 111 88 151 M 30 294 C 21 267 51 208 87 170" fill="none" stroke="white" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/><path d="M160 28 C 173 69 139 125 103 152 M160 292 C 170 263 135 204 104 171" fill="none" stroke="#fff" stroke-opacity=".46" stroke-width="3" stroke-linecap="round"/></svg>
                 <svg class="lower-glass-definition" viewBox="0 0 190 320" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;z-index:7;pointer-events:none;overflow:visible">
@@ -6320,6 +6320,33 @@ function showAIResult(result) {
       };
     }
 
+    // sand-top-clip の多角形を高さごとの幅（%）で表現する。
+    // 各区間の台形面積を積分し、二分探索で目標面積となる砂面の高さを求める。
+    function sandCutPercent(ratio) {
+      const rows = [[4,66],[8,76],[15,78],[23,70],[32,54],[41,32],[49,8]];
+      const r = Math.max(0, Math.min(1, Number(ratio) || 0));
+      if (r === 1) return 4;
+      if (r === 0) return 49;
+      function areaBelow(y) {
+        let area = 0;
+        for (let i=0; i<rows.length-1; i++) {
+          const [a,wa] = rows[i], [b,wb] = rows[i+1];
+          const start = Math.max(a,y);
+          if (start >= b) continue;
+          const w = wa+(wb-wa)*(start-a)/(b-a);
+          area += (b-start)*(w+wb)/2;
+        }
+        return area;
+      }
+      const target = areaBelow(4)*r;
+      let lo=4, hi=49;
+      for(let i=0;i<32;i++) {
+        const mid=(lo+hi)/2;
+        if(areaBelow(mid)>target) lo=mid; else hi=mid;
+      }
+      return (lo+hi)/2;
+    }
+
     function updateTimeDisplay() {
       if (remainingTime < 0) remainingTime = 0;
       // チュートリアル中だけデモ時間を描画する。STEP 3までは3分で待機。
@@ -6349,9 +6376,8 @@ function showAIResult(result) {
         minor.hidden = false;
       }
 
-      const lostPercent = Math.max(0, Math.min(100,
-        100 - (displayRemaining / Math.max(1, displayDuration)) * 100
-      ));
+      // 上部の砂の表示面積を残り時間の割合に合わせる。
+      const lostPercent = sandCutPercent(displayRemaining / Math.max(1, displayDuration));
 
       document.getElementById("topSand").style.clipPath =
         "inset(" + lostPercent + "% 0 0 0)";

@@ -57,7 +57,7 @@ const hourglassTutorialSteps=[
  {label:'砂時計・下',title:'思い出の価値を砂粒で表現しよう',description:'砂粒の色は代表的な価値、大きさはAIの評価点、周囲の輝きは見返した回数を表します。',selector:'#homeView .sand-bottom-clip',demo:'sand'},
  {label:'価値を見る',title:'記録した思い出を振り返ろう',description:'「価値を見る」では、思い出を一覧で確認できます。カテゴリや価値で絞り込み、タップすると詳細を見られます。',selector:null,demo:'list'},
  {label:'思い出詳細・輝き',title:'思い出の価値を詳しく見てみよう',description:'詳細画面では、AIの評価とその理由を確認できます。砂の輝きは、直近30日間に思い出を見返した回数で変わります。',selector:null,demo:'detail'},
- {label:'表示期間・設定',title:'過去と未来の時間を見つめよう',description:'「月・年・全期間」で、思い出を表示する期間を切り替えられます。上の砂の残り時間は、砂時計の上部から設定できます。',selector:'#homeView .hourglass-period-box',demo:'end'}
+ {label:'表示期間・設定',title:'過去と未来の時間を見つめよう',description:'「月・年・人生」で、思い出を表示する期間を切り替えられます。上の砂の残り時間は、砂時計の上部から設定できます。',selector:'#homeView .hourglass-period-box',demo:'end'}
 ];
 let kyotoTutorialSelected=0;
 let kyotoTutorialShowingSand=false;
@@ -78,7 +78,7 @@ function renderTutorialSandLegend(){
   ['future','将来への影響','未来につながる経験']
  ];
  const colorGuide='<section class="tutorial-sand-section"><div class="tutorial-sand-section-title">① 砂の色｜代表的な価値</div><p class="tutorial-sand-explain">AIが評価した5項目のうち、最も高い価値で色が決まります。</p><div class="tutorial-sand-color-list">'+colors.map(([key,label,meaning])=>'<span><i class="kyoto-demo-dot '+key+'"></i><span class="tutorial-color-text"><b>'+label+'</b><small>'+meaning+'</small></span></span>').join('')+'</div><small class="tutorial-sand-note">※最高点が同点なら、写真やコメントなどをもとにAIが代表的な価値を判断します。</small></section>';
- const sizes=[[0,'0点'],[5,'1〜5点'],[10,'6〜10点'],[15,'11〜15点'],[20,'16〜20点'],[25,'21〜25点']].map(([score,label])=>[getTotalScoreGrainSize(score),label]);
+ const sizes=[[5,'0点'],[8,'1〜5点'],[11,'6〜10点'],[15,'11〜15点'],[19,'16〜20点'],[23,'21〜25点']];
  const sizeGuide='<section class="tutorial-sand-section"><div class="tutorial-sand-section-title">② 砂の大きさ｜価値の高さ</div><p class="tutorial-sand-explain">5項目を各5点、合計25点満点で評価。合計が高いほど砂粒が大きくなります。</p><div class="tutorial-sand-size-list">'+sizes.map(([size,label],i)=>'<span><i class="tutorial-size-dot'+(i===0?' tutorial-zero-dot':'')+'" style="width:'+size+'px;height:'+size+'px"></i><small>'+label+'</small></span>').join('')+'</div><small class="tutorial-sand-note">※0点も小さな灰色の粒として表示します。砂粒の形はすべて円形です。</small></section>';
  return '<div class="tutorial-sand-guide tutorial-sand-guide-complete">'+colorGuide+sizeGuide+renderTutorialGlowLegend()+'</div>';
 }
@@ -93,7 +93,7 @@ function renderKyotoTutorialDemo(step){
  holder.hidden=false;
  const m=KYOTO_TUTORIAL_MEMORIES[kyotoTutorialSelected];
  const tiles='<div class="kyoto-demo-single-memory">'+kyotoDemoIllustration(m.demoScene)+'<strong>'+m.memoryTitle+'</strong><small>チュートリアル用の思い出（1件）</small></div>';
- const dots=KYOTO_TUTORIAL_MEMORIES.map(item=>{const size=getTotalScoreGrainSize(getMemoryTotalScore(item));return '<span class="kyoto-demo-dot '+item.primaryCriterion+' demo-glow-'+getMemoryGlowLevel(item)+(getMemoryGlowLevel(item)===0?' demo-muted':'')+'" style="width:'+size+'px;height:'+size+'px" title="'+item.memoryTitle+'"></span>';}).join('');
+ const dots=KYOTO_TUTORIAL_MEMORIES.map(item=>'<span class="kyoto-demo-dot '+item.primaryCriterion+' demo-glow-'+getMemoryGlowLevel(item)+(getMemoryGlowLevel(item)===0?' demo-muted':'')+'" title="'+item.memoryTitle+'"></span>').join('');
  const example='<div class="kyoto-demo-scene">'+kyotoDemoIllustration(m.demoScene)+'<div><strong>'+m.memoryTitle+'</strong><small>'+m.date+'｜'+m.category+'</small><p>'+m.memo+'</p></div></div>';
  if(step.demo==='intro')holder.innerHTML='<div class="kyoto-demo-label">清水寺の思い出（架空のデモデータ1件）</div>'+tiles+'<small>以降の説明では、この1件だけを使います。</small>';
  if(step.demo==='input')holder.innerHTML='<div class="kyoto-demo-label">登録する思い出の例</div>'+example+'<small>※ 実際の写真・AI通信は使用しません</small>';
@@ -101,7 +101,7 @@ function renderKyotoTutorialDemo(step){
  if(step.demo==='sand')holder.innerHTML='<div class="kyoto-demo-label">清水寺の思い出の砂（1粒の見本）</div><div class="kyoto-demo-dots">'+dots+'</div>'+renderTutorialSandLegend();
  if(step.demo==='list')holder.innerHTML='<div class="kyoto-demo-label">清水寺の思い出（タップで詳細へ）</div>'+KYOTO_TUTORIAL_MEMORIES.map((item,i)=>'<button type="button" class="kyoto-demo-list-item" onclick="openKyotoTutorialDetail('+i+')"><span class="kyoto-demo-list-art">'+kyotoDemoIllustration(item.demoScene)+'</span><span><b>'+item.memoryTitle+'</b><small>'+CRITERIA_LABELS[item.primaryCriterion]+'｜'+item.date+'</small></span><span>›</span></button>').join('');
  if(step.demo==='detail')holder.innerHTML='<div class="kyoto-demo-label">清水寺の思い出の詳細と輝きを確認</div>'+example+'<div class="kyoto-demo-analysis"><b>AIが読み取った意味（例）</b><p>'+m.contextMeaning+'</p><b>時間価値の理由（例）</b><p>'+m.valueReason+'</p><small>主な価値：'+CRITERIA_LABELS[m.primaryCriterion]+'　｜　合計：'+m.totalScore+'/25（デモ）</small></div><div class="kyoto-demo-glow-guide"><span class="kyoto-demo-dot '+m.primaryCriterion+' demo-glow-'+getMemoryGlowLevel(m)+(getMemoryGlowLevel(m)===0?' demo-muted':'')+'"></span><span>この思い出を直近30日で見返した回数：'+((m.viewHistory||[]).length)+'回</span></div>'+'<div class="tutorial-detail-reference">リングの5段階は「砂時計・下」の説明でも確認できます。</div>';
- if(step.demo==='end')holder.innerHTML='<div class="kyoto-demo-label">思い出の表示期間を切り替えてみよう</div><div class="kyoto-demo-period-guide tutorial-period-demo-buttons" role="group" aria-label="思い出の表示期間">'+[['month','月'],['year','年'],['life','全期間']].map(([mode,label])=>'<button type="button" class="tutorial-period-demo-button'+(hourglassPeriodMode===mode?' selected':'')+'" aria-pressed="'+(hourglassPeriodMode===mode)+'" onclick="setHourglassPeriod(\''+mode+'\');renderKyotoTutorialDemo(hourglassTutorialSteps[8]);">'+label+'</button>').join('')+'</div><small>切り替わるのは下部の思い出の砂です。上部の残り時間は「砂時計設定」から変更できます。</small><div class="kyoto-demo-finish">思い出を振り返りながら、これからの時間も大切にしましょう。<br>「完了」でアプリへ戻ります。</div>';
+ if(step.demo==='end')holder.innerHTML='<div class="kyoto-demo-label">思い出の表示期間を切り替えてみよう</div><div class="kyoto-demo-period-guide tutorial-period-demo-buttons" role="group" aria-label="思い出の表示期間">'+[['month','月'],['year','年'],['life','人生']].map(([mode,label])=>'<button type="button" class="tutorial-period-demo-button'+(hourglassPeriodMode===mode?' selected':'')+'" aria-pressed="'+(hourglassPeriodMode===mode)+'" onclick="setHourglassPeriod(\''+mode+'\');renderKyotoTutorialDemo(hourglassTutorialSteps[8]);">'+label+'</button>').join('')+'</div><small>切り替わるのは下部の思い出の砂です。上部の残り時間は「砂時計設定」から変更できます。</small><div class="kyoto-demo-finish">思い出を振り返りながら、これからの時間も大切にしましょう。<br>「完了」でアプリへ戻ります。</div>';
 }
 function selectKyotoTutorialMemory(index){kyotoTutorialSelected=index;renderHourglassTutorial();}
 function openKyotoTutorialDetail(index){kyotoTutorialSelected=index;hourglassTutorialIndex=tutorialPages.findIndex(p=>p.stepIndex===7&&p.kind==='explain');renderHourglassTutorial();}
@@ -125,7 +125,7 @@ const tutorialGuideDescriptions={
  2:'上の砂は残り時間。デモでは3分から減っていきます。',
  3:'中央をタップすると、思い出を記録できます。',
  5:'記録した思い出は、砂時計の下部にたまっていきます。思い出が増えるほど、砂が蓄積されます。',
- 8:'「月・年・全期間」をタップして切り替えてみましょう。'
+ 8:'「月・年・人生」をタップして切り替えてみましょう。'
 };
 let hourglassTutorialIndex=0;
 // チュートリアル専用の3分タイマー。通常タイマーやlocalStorageは変更しない。
@@ -196,7 +196,7 @@ function renderHourglassTutorial(){
   overlay.classList.toggle('tutorial-guide-page',isGuide);
   overlay.classList.toggle('tutorial-step3-combined',isCombinedStep3);
   overlay.classList.toggle('tutorial-step4-combined',isCombinedStep4);
-  // STEP 9 の場所案内だけ、背後の月・年・全期間ボタンを操作可能にする。
+  // STEP 9 の場所案内だけ、背後の月・年・人生ボタンを操作可能にする。
   overlay.classList.toggle('tutorial-period-interactive',isGuide && page.stepIndex===8);
   overlay.classList.toggle('tutorial-explanation-page',!isGuide);
   overlay.classList.remove('tutorial-step-upper');
@@ -1787,7 +1787,7 @@ html, body { touch-action: manipulation; }
 </style>
 
 <style id="period-controls-always-two-rows-20261106">
-/* 表示期間は常に2段。上：月・年・全期間、下：年月選択。砂時計と下部メニューは変更しない。 */
+/* 表示期間は常に2段。上：月・年・人生、下：年月選択。砂時計と下部メニューは変更しない。 */
 #homeView .hourglass-period-box,
 body.home-fit-mode #homeView .hourglass-period-box {
   display:flex!important; flex-direction:column!important; flex-wrap:nowrap!important;
@@ -1816,7 +1816,7 @@ body.home-fit-mode #homeView .hourglass-month-nav {
 }
 </style>
 <style id="period-active-emphasis-20261106">
-/* 選択中の「月・年・全期間」を砂時計の金色に合わせて強調 */
+/* 選択中の「月・年・人生」を砂時計の金色に合わせて強調 */
 #homeView .hourglass-period-tabs button,
 body.home-fit-mode #homeView .hourglass-period-tabs button {
   position:relative;
@@ -1843,7 +1843,7 @@ body.home-fit-mode #homeView .hourglass-period-tabs button.active {
 }
 </style>
 <style id="life-period-label-20261106">
-/* 全期間モードでは選択可能な年月がないため、ラベル表示のみとする */
+/* 人生モードでは選択可能な年月がないため、ラベル表示のみとする */
 #homeView .hourglass-month-nav .hourglass-date-trigger:disabled,
 body.home-fit-mode #homeView .hourglass-month-nav .hourglass-date-trigger:disabled {
   opacity:1!important;
@@ -1858,7 +1858,7 @@ body.home-fit-mode #homeView .hourglass-month-nav .hourglass-date-trigger:disabl
 }
 </style>
 <style id="period-touch-target-larger-20261106">
-/* 月・年・全期間：見た目を少し拡大し、タップ領域を40pxに */
+/* 月・年・人生：見た目を少し拡大し、タップ領域を40pxに */
 #homeView .hourglass-period-tabs,
 body.home-fit-mode #homeView .hourglass-period-tabs {
   padding:3px!important;
@@ -2163,45 +2163,120 @@ body.home-fit-mode #homeView .score-box #timeText {
  #tutorialOverlay.is-open.tutorial-step4-combined #tutorialPanel .kyoto-demo-scene>.kyoto-demo-art{width:88px!important;flex-basis:88px!important}
 }
 </style>
-<style id="history-primary-criterion-colors-20261127">
-/* 一覧の主な評価：砂粒と対応した色を文字・枠線・薄い背景に使用 */
-#valueView .compact-history-item .primary-criterion {
-  border:1px solid #c9c9c9;
-  background:#f5f5f5;
-  color:#555;
-  font-weight:700;
-  padding:5px 10px;
-  border-radius:999px;
+<style id="tutorial-step6-color-alignment">
+/* STEP 6-2: 色見本・価値名・説明を同じ列位置に揃える */
+#tutorialPanel .tutorial-sand-color-list{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:7px!important;
+  margin:9px 0 13px!important;
 }
-#valueView .primary-criterion.criterion-emotion {color:#c62828;background:#fff1f0;border-color:#ef5350;}
-#valueView .primary-criterion.criterion-learning {color:#1976d2;background:#edf6ff;border-color:#42a5f5;}
-#valueView .primary-criterion.criterion-rarity {color:#806000;background:#fff9e4;border-color:#fbc02d;}
-#valueView .primary-criterion.criterion-relationship {color:#2e7d32;background:#eef9ef;border-color:#66bb6a;}
-#valueView .primary-criterion.criterion-future {color:#8e24aa;background:#f9effb;border-color:#ab47bc;}
+#tutorialPanel .tutorial-sand-color-list > span{
+  display:grid!important;
+  grid-template-columns:20px minmax(0,1fr)!important;
+  align-items:center!important;
+  column-gap:10px!important;
+  padding:9px 10px!important;
+  border-radius:9px;
+  background:#faf7f1;
+  min-width:0;
+}
+#tutorialPanel .tutorial-sand-color-list .kyoto-demo-dot{
+  width:16px!important;height:16px!important;
+  justify-self:center;
+}
+#tutorialPanel .tutorial-sand-color-list .tutorial-color-text{
+  display:grid!important;
+  grid-template-columns:minmax(88px, 36%) minmax(0, 1fr)!important;
+  column-gap:8px!important;
+  align-items:center!important;
+  width:100%; min-width:0;
+  text-align:left!important;
+}
+#tutorialPanel .tutorial-sand-color-list .tutorial-color-text b{
+  display:block; font-size:14px!important; line-height:1.5; color:#28231e!important; font-weight:750!important;
+  text-align:left!important;
+}
+#tutorialPanel .tutorial-sand-color-list .tutorial-color-text small{
+  display:block; font-size:14px!important; line-height:1.5;
+  color:#39332c!important; font-weight:500!important; text-align:left!important;
+  overflow-wrap:anywhere;white-space:normal!important;
+}
+@media(max-width:360px){
+  #tutorialPanel .tutorial-sand-color-list > span{padding:6px 7px!important;column-gap:7px!important}
+  #tutorialPanel .tutorial-sand-color-list .tutorial-color-text{grid-template-columns:minmax(83px,37%) minmax(0,1fr)!important;column-gap:5px!important}
+}
 </style>
-<style id="history-current-ring-20261127">
-/* 記録一覧：主な評価の隣に、直近30日間の現在のリングを表示 */
-#valueView .history-criterion-ring-row {
-  display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0;
+<style id="tutorial-step6-color-two-columns-final">
+/* STEP 6-2：2列カード。見出しの下に説明を置き、縦書きのような折り返しを防ぐ */
+#tutorialPanel .tutorial-sand-color-list {
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:9px!important;
+  margin:10px 0 13px!important;
+  width:100%!important;
 }
-#valueView .history-current-ring {
-  display:inline-flex;align-items:center;gap:5px;min-height:23px;
-  color:#716a61;font-size:11px;font-weight:600;white-space:nowrap;
+#tutorialPanel .tutorial-sand-color-list > span {
+  display:grid!important;
+  grid-template-columns:19px minmax(0,1fr)!important;
+  grid-template-rows:auto auto!important;
+  align-content:center!important;
+  align-items:center!important;
+  column-gap:7px!important;
+  row-gap:7px!important;
+  padding:12px 10px!important;
+  min-width:0!important;
+  min-height:91px!important;
+  border-radius:10px!important;
+  background:#faf7f1!important;
+  box-sizing:border-box!important;
 }
-#valueView .history-ring-symbol {
-  display:inline-block;width:15px;height:15px;flex:none;border-radius:50%;
-  border:2.5px solid var(--ring-color,#b5b0a9);
-  background:transparent;box-shadow:0 0 3px var(--ring-glow,transparent);
+#tutorialPanel .tutorial-sand-color-list > span > .kyoto-demo-dot {
+  display:block!important;
+  grid-column:1!important;
+  grid-row:1!important;
+  width:17px!important;
+  height:17px!important;
+  margin:0!important;
 }
-#valueView .history-current-ring.ring-level-0 .history-ring-symbol {
-  border-color:#b5b0a9;border-style:dashed;box-shadow:none;opacity:.65;
+#tutorialPanel .tutorial-sand-color-list .tutorial-color-text {
+  display:contents!important;
 }
-#valueView .history-current-ring.ring-level-1 {--ring-color:#b97946;--ring-glow:rgba(181,111,55,.5)}
-#valueView .history-current-ring.ring-level-2 {--ring-color:#bccbd7;--ring-glow:rgba(179,204,225,.8)}
-#valueView .history-current-ring.ring-level-3 {--ring-color:#e4ae26;--ring-glow:rgba(255,193,49,.85)}
-#valueView .history-current-ring.ring-level-4 {--ring-color:#bceeff;--ring-glow:#9ceaff}
-#valueView .history-current-ring.ring-level-3 .history-ring-symbol {box-shadow:0 0 5px var(--ring-glow),0 0 8px rgba(255,193,49,.45)}
-#valueView .history-current-ring.ring-level-4 .history-ring-symbol {box-shadow:0 0 5px #a7eaff,0 0 8px rgba(195,164,255,.65)}
+#tutorialPanel .tutorial-sand-color-list .tutorial-color-text > b {
+  grid-column:2!important;
+  grid-row:1!important;
+  display:block!important;
+  min-width:0!important;
+  font-size:13px!important;
+  font-weight:750!important;
+  line-height:1.4!important;
+  color:#30291f!important;
+  text-align:left!important;
+  white-space:normal!important;
+  overflow-wrap:normal!important;
+  word-break:keep-all!important;
+}
+#tutorialPanel .tutorial-sand-color-list .tutorial-color-text > small {
+  grid-column:2!important;
+  grid-row:2!important;
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  font-size:12px!important;
+  font-weight:500!important;
+  line-height:1.5!important;
+  color:#50453a!important;
+  text-align:left!important;
+  white-space:normal!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+  writing-mode:horizontal-tb!important;
+}
+@media(max-width:360px){
+  #tutorialPanel .tutorial-sand-color-list > span {padding:10px 8px!important;column-gap:5px!important;}
+  #tutorialPanel .tutorial-sand-color-list .tutorial-color-text > b {font-size:12px!important;}
+  #tutorialPanel .tutorial-sand-color-list .tutorial-color-text > small {font-size:11px!important;}
+}
 </style>
 </head>
 
@@ -2229,7 +2304,7 @@ body.home-fit-mode #homeView .score-box #timeText {
         <div class="hourglass-period-tabs" role="group" aria-label="表示期間を選択">
           <button type="button" class="active" data-hourglass-period="month" onclick="setHourglassPeriod('month')" aria-pressed="true">月</button>
           <button type="button" data-hourglass-period="year" onclick="setHourglassPeriod('year')" aria-pressed="false">年</button>
-          <button type="button" data-hourglass-period="life" onclick="setHourglassPeriod('life')" aria-pressed="false">全期間</button>
+          <button type="button" data-hourglass-period="life" onclick="setHourglassPeriod('life')" aria-pressed="false">人生</button>
         </div>
         <div class="hourglass-month-nav" aria-label="表示期間の移動">
           <button id="hourglassPeriodPrev" type="button" onclick="shiftHourglassMonth(-1)" aria-label="前の期間">‹</button>
@@ -2269,11 +2344,10 @@ body.home-fit-mode #homeView .score-box #timeText {
       <h2 class="view-heading">思い出を記録</h2>
       <p class="view-description">写真やメモから、思い出の価値をAIで評価します。</p>
       <div class="form-box">
-        <label for="photoInput">写真を選択（最大3枚）</label>
-        <p class="criteria-note">1つの思い出につき1〜3枚の写真を選択してください。</p>
+        <label>写真を複数選択</label>
         <input type="file" accept="image/*" id="photoInput" multiple>
 
-        <div class="photo-count" id="photoCount">選択された写真：0 / 3枚</div>
+        <div class="photo-count" id="photoCount">選択された写真：0枚</div>
         <div class="preview-area" id="previewArea"></div>
 
         <!-- カレンダー連携は任意。予定はAI分析用の撮影日文脈にも活用する -->
@@ -2367,18 +2441,6 @@ body.home-fit-mode #homeView .score-box #timeText {
             <option value="rarity">希少性</option>
             <option value="relationship">人間関係</option>
             <option value="future">将来への影響</option>
-          </select>
-        </div>
-
-        <div class="history-filter-row">
-          <label for="historyRingFilter">リング</label>
-          <select id="historyRingFilter" onchange="setHistoryRingFilter(this.value)">
-            <option value="all">すべて</option>
-            <option value="0">光なし（0回）</option>
-            <option value="1">ブロンズ（1〜2回）</option>
-            <option value="2">シルバー（3〜4回）</option>
-            <option value="3">ゴールド（5〜9回）</option>
-            <option value="4">ダイヤモンド（10回以上）</option>
           </select>
         </div>
       </div>
@@ -2593,9 +2655,6 @@ body.home-fit-mode #homeView .score-box #timeText {
     const MAX_VALUE_SCORE = 500;
     const DEFAULT_TIMER_DURATION = 24 * 60 * 60;
     const MAX_HISTORY_FOR_AI = 20;
-    const MAX_MEMORY_PHOTOS = 3;
-    let photoSelectionRevision = 0;
-    let photoSelectionPending = false;
 
     const APP_TIME_ZONE = "Asia/Tokyo";
 
@@ -2639,194 +2698,14 @@ body.home-fit-mode #homeView .score-box #timeText {
     // ==============================
     // 状態変数
     // ==============================
-    // 思い出はIndexedDBに保存し、起動時には文章・評価のみ読み込む。
-    let memories = [];
-    let totalScore = 0;
-    let memoryStorageState = "loading";
-    let memoryDatabase = null;
-    let memoryResetBusy = false;
-    let memoryDetailRevision = 0;
-    let historyPhotoObserver = null;
-    const historyPhotoUrls = new Set();
-    const detailPhotoUrls = new Set();
+    let memories = readStorageJson(
+      STORAGE_KEYS.memories,
+      []
+    );
 
-    // localStorageからの移行を含め、保存成功はトランザクション完了で判定する。
-    const MEMORY_DB_NAME = "timeValueMemoriesDB";
-    const MEMORY_DB_VERSION = 1;
-    const MEMORY_RECORD_STORE = "records";
-    const MEMORY_PHOTO_STORE = "photos";
-    const MEMORY_META_STORE = "meta";
-
-    function memoryStorageError(error) {
-      const e = new Error(error?.name === "QuotaExceededError"
-        ? "ブラウザの保存領域が不足しています。写真を含む思い出は保存できませんでした。空き容量を確認してください。"
-        : "思い出データの保存・読み込みに失敗しました。ブラウザの保存設定を確認し、再読み込みしてください。");
-      e.name = "MemoryStorageError";
-      e.cause = error;
-      return e;
-    }
-
-    function openMemoryDatabase() {
-      return new Promise((resolve, reject) => {
-        if (!window.indexedDB) { reject(new Error("IndexedDB unavailable")); return; }
-        const request = indexedDB.open(MEMORY_DB_NAME, MEMORY_DB_VERSION);
-        let blocked = false;
-        request.onupgradeneeded = () => {
-          const db = request.result;
-          if (!db.objectStoreNames.contains(MEMORY_RECORD_STORE)) db.createObjectStore(MEMORY_RECORD_STORE, {keyPath:"storageId", autoIncrement:true});
-          if (!db.objectStoreNames.contains(MEMORY_PHOTO_STORE)) db.createObjectStore(MEMORY_PHOTO_STORE);
-          if (!db.objectStoreNames.contains(MEMORY_META_STORE)) db.createObjectStore(MEMORY_META_STORE);
-        };
-        request.onerror = () => reject(request.error);
-        request.onblocked = () => { blocked = true; reject(new Error("IndexedDB blocked")); };
-        request.onsuccess = () => {
-          const db = request.result;
-          if (blocked) { db.close(); return; }
-          db.onversionchange = () => { db.close(); memoryStorageState = "error"; };
-          resolve(db);
-        };
-      });
-    }
-
-    function memoryTransaction(stores, mode, work) {
-      return new Promise((resolve, reject) => {
-        if (!memoryDatabase) { reject(new Error("Database unavailable")); return; }
-        const tx = memoryDatabase.transaction(stores, mode);
-        let result, failure;
-        tx.oncomplete = () => resolve(result);
-        tx.onabort = () => reject(failure || tx.error || new Error("Transaction aborted"));
-        const fail = e => { failure = e; try { tx.abort(); } catch (_) { reject(e); } };
-        const setResult = value => { result = value; };
-        try { work(tx, setResult, fail); } catch (e) { fail(e); }
-      });
-    }
-
-    function legacyPhotoToBlob(photo) {
-      if (photo instanceof Blob) return photo;
-      if (typeof photo !== "string") throw new Error("Invalid legacy photo");
-      const match = /^data:(image\/[a-z0-9.+-]+);base64,([\s\S]+)$/i.exec(photo);
-      if (!match) throw new Error("Invalid legacy photo format");
-      const binary = atob(match[2]);
-      const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
-      return new Blob([bytes], {type:match[1]});
-    }
-
-    // 写真と評価は同じトランザクションで保存する。片方だけ成功することはない。
-    function insertMemoryRecord(tx, memory, photos, done, fail) {
-      const record = {...memory};
-      delete record.photos;
-      delete record.storageId;
-      record.savedPhotoCount = photos.length;
-      const request = tx.objectStore(MEMORY_RECORD_STORE).add(record);
-      request.onsuccess = () => {
-        try {
-          record.storageId = request.result;
-          tx.objectStore(MEMORY_PHOTO_STORE).put(photos, record.storageId);
-          done(record);
-        } catch (e) { fail(e); }
-      };
-    }
-
-    async function initializeMemoryStorage() {
-      memoryDatabase = await openMemoryDatabase();
-      // マーカーも同時に書き込むため、途中失敗や再起動で重複移行しない。
-      await memoryTransaction([MEMORY_RECORD_STORE, MEMORY_PHOTO_STORE, MEMORY_META_STORE], "readwrite", (tx, done, fail) => {
-        const meta = tx.objectStore(MEMORY_META_STORE);
-        const marker = meta.get("legacyMigrated");
-        marker.onsuccess = () => {
-          try {
-            if (marker.result === true) { done(true); return; }
-            const raw = localStorage.getItem(STORAGE_KEYS.memories);
-            const old = raw === null ? [] : JSON.parse(raw);
-            if (!Array.isArray(old)) throw new Error("Invalid legacy memories");
-            // 古い順にIDを付け、従来の新しい順の表示を維持する。
-            for (const memory of [...old].reverse()) {
-              const photos = (Array.isArray(memory.photos) ? memory.photos : []).map(legacyPhotoToBlob);
-              insertMemoryRecord(tx, memory, photos, () => {}, fail);
-            }
-            meta.put(true, "legacyMigrated");
-            done(true);
-          } catch (e) { fail(e); }
-        };
-      });
-      // 移行の完了が確認できた場合だけ、容量を占める旧データを削除する。
-      // 移行に失敗した場合はここへ到達せず、旧データをそのまま残す。
-      try {
-        localStorage.removeItem(STORAGE_KEYS.memories);
-        localStorage.removeItem(STORAGE_KEYS.totalScore);
-      } catch (e) { console.warn("旧保存領域の整理に失敗", e); }
-      const records = await memoryTransaction([MEMORY_RECORD_STORE], "readonly", (tx, done) => {
-        const request = tx.objectStore(MEMORY_RECORD_STORE).getAll();
-        request.onsuccess = () => done(request.result);
-      });
-      memories = records.sort((a,b) => b.storageId - a.storageId);
-      totalScore = memories.reduce((sum,m) => sum + getMemoryTotalScore(m), 0);
-      memoryStorageState = "ready";
-    }
-
-    function isMemoryStorageReady(showMessage = true) {
-      if (memoryStorageState === "ready" && !memoryResetBusy) return true;
-      if (showMessage) ons.notification.alert(memoryStorageState === "error"
-        ? "思い出の保存領域を開けませんでした。ページを再読み込みしてください。"
-        : "思い出データを準備中です。少し時間をおいて再度操作してください。");
-      return false;
-    }
-
-    async function storeNewMemory(memory, photos) {
-      try {
-        return await memoryTransaction([MEMORY_RECORD_STORE, MEMORY_PHOTO_STORE], "readwrite", (tx, done, fail) => {
-          insertMemoryRecord(tx, memory, photos, done, fail);
-        });
-      } catch (e) { throw memoryStorageError(e); }
-    }
-
-    function loadMemoryPhotos(storageId) {
-      return memoryTransaction([MEMORY_PHOTO_STORE], "readonly", (tx, done) => {
-        const request = tx.objectStore(MEMORY_PHOTO_STORE).get(storageId);
-        request.onsuccess = () => done(Array.isArray(request.result) ? request.result : []);
-      });
-    }
-
-    function releasePhotoUrls(urls) {
-      for (const url of urls) URL.revokeObjectURL(url);
-      urls.clear();
-    }
-
-    function clearHistoryPhotoResources() {
-      if (historyPhotoObserver) historyPhotoObserver.disconnect();
-      historyPhotoObserver = null;
-      releasePhotoUrls(historyPhotoUrls);
-    }
-
-    function loadHistoryThumbnail(holder, memory, title) {
-      if (!holder || !memory.savedPhotoCount) return;
-      const load = async () => {
-        try {
-          const photos = await loadMemoryPhotos(memory.storageId);
-          if (!holder.isConnected || !(photos[0] instanceof Blob)) return;
-          const img = document.createElement("img");
-          img.alt = title + "の写真";
-          img.loading = "lazy";
-          const url = URL.createObjectURL(photos[0]);
-          historyPhotoUrls.add(url);
-          img.src = url;
-          holder.replaceChildren(img);
-        } catch (e) { console.warn("サムネイル読み込み失敗", e); }
-      };
-      if (!("IntersectionObserver" in window)) { load(); return; }
-      // 一覧で画面付近に来た写真だけをDBから読み込む。
-      if (!historyPhotoObserver) {
-        historyPhotoObserver = new IntersectionObserver(entries => {
-          for (const entry of entries) {
-            if (!entry.isIntersecting) continue;
-            historyPhotoObserver?.unobserve(entry.target);
-            entry.target.loadMemoryThumbnail?.();
-          }
-        }, {rootMargin:"160px"});
-      }
-      holder.loadMemoryThumbnail = load;
-      historyPhotoObserver.observe(holder);
-    }
+    let totalScore = Number(
+      localStorage.getItem(STORAGE_KEYS.totalScore)
+    ) || 0;
 
     let userProfile = readStorageJson(
       STORAGE_KEYS.userProfile,
@@ -2881,7 +2760,6 @@ body.home-fit-mode #homeView .score-box #timeText {
     // 記録一覧の表示フィルター
     let currentHistoryCategoryFilter = "all";
     let currentHistoryValueFilter = "all";
-    let currentHistoryRingFilter = "all";
 
     // 思い出カテゴリ
     // 初期状態は3つ。ユーザーが追加したカテゴリはlocalStorageへ保存する。
@@ -2905,20 +2783,13 @@ body.home-fit-mode #homeView .score-box #timeText {
     // ==============================
     // 初期化
     // ==============================
-    window.onload = async function() {
-      try {
-        await initializeMemoryStorage();
-      } catch (error) {
-        console.error("思い出データの初期化に失敗", error);
-        memoryStorageState = "error";
-        ons.notification.alert("思い出の保存領域を開けませんでした。既存データを消去せず、ページを再読み込みしてください。");
-      }
+    window.onload = function() {
       updateDebug(
         "状態：アプリ起動完了<br>" +
         "AIサーバー：接続確認前<br>" +
         "Googleカレンダー：初期化中"
       );
-      if (memoryStorageState === "ready") refreshProfileAge();
+      refreshProfileAge();
       refreshCategorySelects();
 
       const birthdayInput =
@@ -2931,16 +2802,12 @@ body.home-fit-mode #homeView .score-box #timeText {
 
       initializePeriodFilter();
       organizeAppViews();
-      try { initializeTimerSettings(); } catch (error) { console.warn("タイマー設定読み込み失敗", error); }
+      initializeTimerSettings();
       updateDisplay();
       startTimer();
       initializeGoogleCalendarApi();
       updateInputCalendarConnectionState();
       renderPhotoDateCalendarEvents();
-      document.getElementById("memoryDetailDialog")?.addEventListener("posthide", () => {
-        memoryDetailRevision++;
-        releasePhotoUrls(detailPhotoUrls);
-      });
     };
 
     // ==============================
@@ -3786,11 +3653,7 @@ function syncBirthdaySelects(){
     }
 
     document.getElementById("photoInput").addEventListener("change", async function(event) {
-      const revision = ++photoSelectionRevision;
-      let files = Array.from(event.target.files);
-      const overLimit = files.length > MAX_MEMORY_PHOTOS;
-      if (overLimit) { event.target.value = ""; files = []; }
-      photoSelectionPending = files.length > 0;
+      const files = event.target.files;
       const previewArea = document.getElementById("previewArea");
       const photoDebug = document.getElementById("photoDebug");
 
@@ -3803,14 +3666,7 @@ function syncBirthdaySelects(){
       }
 
       document.getElementById("photoCount").textContent =
-        "選択された写真：" + files.length + " / " + MAX_MEMORY_PHOTOS + "枚";
-
-      if (!files.length) {
-        updatePhotoDebug();
-        if (overLimit) ons.notification.alert("写真は最大3枚まで選択できます。1〜3枚を選び直してください。");
-        return;
-      }
-      try {
+        "選択された写真：" + files.length + "枚";
 
       for (const file of files) {
         const photoInfo = await getPhotoInfo(file);
@@ -3826,7 +3682,6 @@ function syncBirthdaySelects(){
           );
         }
 
-        if (revision !== photoSelectionRevision) return;
         selectedPhotoContexts.push({
           fileName: photoInfo.fileName,
           fileType: photoInfo.fileType,
@@ -3849,31 +3704,15 @@ function syncBirthdaySelects(){
         });
 
         updatePhotoDebug();
-        previewPhoto(file, previewArea, revision);
+        previewPhoto(file, previewArea);
       }
       await renderPhotoDateCalendarEvents();
-      } catch (error) {
-        if (revision === photoSelectionRevision) {
-          photoSelectionRevision++;
-          photoSelectionPending = false;
-          event.target.value = "";
-          selectedPhotoContexts = [];
-          previewArea.innerHTML = "";
-          document.getElementById("photoCount").textContent = "選択された写真：0 / 3枚";
-          updatePhotoDebug();
-          renderPhotoDateCalendarEvents();
-          ons.notification.alert("写真情報を取得できませんでした。写真を選び直してください。");
-        }
-      } finally {
-        if (revision === photoSelectionRevision) photoSelectionPending = false;
-      }
     });
 
-    function previewPhoto(file, previewArea, revision) {
+    function previewPhoto(file, previewArea) {
       const reader = new FileReader();
 
       reader.onload = function(e) {
-        if (revision !== photoSelectionRevision) return;
         const img = document.createElement("img");
         img.src = e.target.result;
         previewArea.appendChild(img);
@@ -4284,7 +4123,7 @@ function syncBirthdaySelects(){
               canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio));
               canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio));
               canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-              canvas.toBlob(resolve, 'image/jpeg', 0.65);
+              resolve(canvas.toDataURL('image/jpeg', 0.65));
             } catch (_) { resolve(null); }
           };
           img.src = reader.result;
@@ -4295,12 +4134,9 @@ function syncBirthdaySelects(){
 
     async function prepareMemoryPhotos(files) {
       const photos = [];
-      for (const file of Array.from(files).slice(0, MAX_MEMORY_PHOTOS)) {
+      for (const file of Array.from(files).slice(0, 8)) {
         const data = await makeMemoryPhotoData(file);
-        if (!(data instanceof Blob) || !data.size) {
-          throw new Error("写真を保存用に変換できませんでした。JPEGやPNGの写真を選び直してください。");
-        }
-        photos.push(data);
+        if (data) photos.push(data);
       }
       return photos;
     }
@@ -4310,22 +4146,12 @@ function syncBirthdaySelects(){
     // ==============================
     async function addMemoryByAI() {
       if (memoryAiBusy) return; // 二重送信を防止
-      if (!isMemoryStorageReady()) return;
       const files = document.getElementById("photoInput").files;
       const memo = document.getElementById("memo").value;
       const category = document.getElementById("category").value;
 
       if (files.length === 0) {
         ons.notification.alert("思い出を判断する写真を1枚以上選択してください");
-        return;
-      }
-
-      if (files.length > MAX_MEMORY_PHOTOS) {
-        ons.notification.alert("写真は最大3枚まで選択できます。");
-        return;
-      }
-      if (photoSelectionPending) {
-        ons.notification.alert("写真情報を取得中です。取得完了後に記録してください。");
         return;
       }
 
@@ -4341,8 +4167,6 @@ function syncBirthdaySelects(){
           "AIサーバー：写真と情報を送信しています"
         );
 
-        // 保存可能な画像に変換できることを、AI通信前に確認する。
-        const memoryPhotos = await prepareMemoryPhotos(files);
         const rawAIResult = await analyzeWithAI(
           files,
           category,
@@ -4362,10 +4186,12 @@ function syncBirthdaySelects(){
           escapeHtml(CRITERIA_LABELS[getPrimaryCriterion(aiResult)] || "未分類")
         );
 
+        const memoryPhotos = await prepareMemoryPhotos(files);
         const memory = {
           category,
           memo,
           photoCount: files.length,
+          photos: memoryPhotos,
 
           // 閲覧回数は人間側の関心を表す。形は円形固定
           favorite: false,
@@ -4394,7 +4220,6 @@ function syncBirthdaySelects(){
           score: aiResult.totalScore,
           totalScore: aiResult.totalScore,
           reason: aiResult.reason,
-          criterionReasons: aiResult.criterionReasons,
           usedMemoryHistory:
             aiResult.usedMemoryHistory,
 
@@ -4441,12 +4266,27 @@ function syncBirthdaySelects(){
           date: new Date().toLocaleString("ja-JP")
         };
 
-        // 写真・評価の保存が両方完了してから画面に反映する。
-        const savedMemory = await storeNewMemory(memory, memoryPhotos);
-        memories.unshift(savedMemory);
+        memories.unshift(memory);
         totalScore += aiResult.totalScore;
-        // 対応ブラウザでは自動削除されにくい永続ストレージを要求（許可はブラウザ次第）。
-        if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+
+        try {
+          localStorage.setItem(STORAGE_KEYS.memories, JSON.stringify(memories));
+        } catch (storageError) {
+          // 端末の保存容量が足りない場合も、思い出の文章・評価は優先して残す。
+          memory.photos = [];
+          try {
+            localStorage.setItem(STORAGE_KEYS.memories, JSON.stringify(memories));
+            ons.notification.alert('端末の保存容量が不足したため、写真を除いて思い出を保存しました。');
+          } catch (_) {
+            memories.shift();
+            totalScore -= aiResult.totalScore;
+            throw new Error('端末の保存容量が不足し、思い出を保存できませんでした。');
+          }
+        }
+        localStorage.setItem(
+          STORAGE_KEYS.totalScore,
+          String(totalScore)
+        );
 
         // AI評価結果は保存済み。入力画面にはAIコメントを出さず完了案内を表示する。
         clearInputForm();
@@ -4457,11 +4297,6 @@ function syncBirthdaySelects(){
 
       } catch (error) {
         console.error(error);
-        if (error.name === "MemoryStorageError" || /写真を保存用に変換/.test(error.message || "")) {
-          updateDebug("状態：記録できません<br>原因：" + escapeHtml(error.message));
-          ons.notification.alert(error.message);
-          return;
-        }
 
         updateDebug(
           "状態：評価できません<br>" +
@@ -4483,13 +4318,10 @@ function syncBirthdaySelects(){
       if (!memories.length) { switchAppView('value'); return; }
       currentHistoryCategoryFilter = 'all';
       currentHistoryValueFilter = 'all';
-      currentHistoryRingFilter = 'all';
       const categorySelect = document.getElementById('historyCategoryFilter');
       const valueSelect = document.getElementById('historyValueFilter');
-      const ringSelect = document.getElementById('historyRingFilter');
       if (categorySelect) categorySelect.value = 'all';
       if (valueSelect) valueSelect.value = 'all';
-      if (ringSelect) ringSelect.value = 'all';
       switchAppView('value');
       openMemoryDetail(0);
     }
@@ -4559,7 +4391,11 @@ function syncBirthdaySelects(){
 
             future: Number(memory.future || 0),
 
-            totalScore: getMemoryTotalScore(memory),
+            totalScore: Number(
+              memory.totalScore ??
+              memory.score ??
+              0
+            ),
 
             primaryCriterion:
               memory.primaryCriterion || "",
@@ -4784,10 +4620,6 @@ historyReferenceReason:
           rawResult?.primaryCriterionReason
         ),
 
-        criterionReasons: getMemoryReasonByCriterion(
-          source.reason ?? source.scoreReason ?? source.score_reason ?? source["評価理由"],
-          source.criterionReasons ?? source.criterion_reasons ?? rawResult?.criterionReasons
-        ).mapped,
         reason: getText(
           source.reason,
           source.scoreReason,
@@ -4990,7 +4822,7 @@ usedMemoryHistory:
       if (currentPeriodMode === "month") {
         return selectedPeriodYear + "年" + selectedPeriodMonth + "月";
       }
-      return "全期間";
+      return "人生全体";
     }
 
     function updatePeriodFilterSummary(periodMemories) {
@@ -4999,7 +4831,7 @@ usedMemoryHistory:
 
       const target = periodMemories || getMemoriesForCurrentPeriod();
       const score = target.reduce(function(sum, memory) {
-        return sum + getMemoryTotalScore(memory);
+        return sum + Number(memory.totalScore ?? memory.score ?? 0);
       }, 0);
 
       summary.textContent =
@@ -5207,7 +5039,7 @@ function showAIResult(result) {
       const periodMemories = getMemoriesForCurrentPeriod();
 
       const periodTotalScore = periodMemories.reduce(function(sum, memory) {
-        return sum + getMemoryTotalScore(memory);
+        return sum + Number(memory.totalScore ?? memory.score ?? 0);
       }, 0);
 
       document.getElementById("totalScore").textContent = periodTotalScore;
@@ -5256,14 +5088,10 @@ function showAIResult(result) {
     }
 
     function clampCriterionScore(value) {
-      const number = Number(value);
-      return Number.isFinite(number) ? Math.max(0, Math.min(5, Math.round(number))) : 0;
-    }
-
-    // 表示する5項目を唯一の合計点の基準とする。
-    function getMemoryTotalScore(memory) {
-      const scores = getMemoryCriterionScores(memory);
-      return CRITERIA_ORDER.reduce((sum, key) => sum + scores[key], 0);
+      return Math.max(
+        0,
+        Math.min(5, Math.round(Number(value || 0)))
+      );
     }
 
     function getGrainSize(score) {
@@ -5312,15 +5140,16 @@ function showAIResult(result) {
     }
 
     function getTotalScoreGrainSize(totalScore) {
-      const n = Number(totalScore);
-      const score = Number.isFinite(n) ? Math.max(0, Math.min(25, Math.round(n))) : 0;
-      // 従来のチュートリアルのサイズに統一する（0点＋5段階）。
-      if (score === 0) return 5;
-      if (score >= 21) return 23;
-      if (score >= 16) return 19;
-      if (score >= 11) return 15;
-      if (score >= 6) return 11;
-      return 8;
+      const score = Math.max(0, Math.min(25, Number(totalScore || 0)));
+
+      // 思い出全体の合計点を5段階に分ける。
+      // 価値が高いほど、粒を大きくして差を分かりやすくする。
+      if (score === 0) return 2; // 0点
+      if (score >= 21) return 20; // 21〜25点：最大
+      if (score >= 16) return 15; // 16〜20点：大
+      if (score >= 11) return 10; // 11〜15点：中
+      if (score >= 6)  return 5;  // 6〜10点：小
+      return 4;                   // 1〜5点：最小
     }
 
     function getMemoryShape(memory) { return "sand"; }
@@ -5534,7 +5363,7 @@ function showAIResult(result) {
     }
 
 
-    // ホームの砂時計は「月・年・全期間」を独立して切り替える
+    // ホームの砂時計は「月・年・人生」を独立して切り替える
     let hourglassPeriodMode = 'month';
     let hourglassDisplayMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     function getHourglassPeriodMemories() {
@@ -5692,13 +5521,18 @@ function showAIResult(result) {
       memoriesOldestFirst.forEach(function(memory, index) {
 
         // 合計点
-        const totalValueScore = getMemoryTotalScore(memory);
+        const totalValueScore = Number(
+          memory.totalScore ??
+          memory.score ??
+          0
+        );
 
         // 色：5項目の中で代表となる価値
         const criterion =
           totalValueScore === 0
             ? "zero"
             : (
+              memory.primaryCriterion ||
               getPrimaryCriterion(memory)
             );
 
@@ -5781,7 +5615,26 @@ function showAIResult(result) {
     }
 
     function getPrimaryCriterion(scoreData) {
-      const scores = getMemoryCriterionScores(scoreData);
+      const scores = {
+        emotion: Number(scoreData?.emotion || 0),
+        learning: Number(
+          scoreData?.learning ??
+          scoreData?.meaning ??
+          scoreData?.experience ??
+          0
+        ),
+        rarity: Number(
+          scoreData?.rarity ??
+          scoreData?.special ??
+          0
+        ),
+        relationship: Number(
+          scoreData?.relationship ??
+          scoreData?.people ??
+          0
+        ),
+        future: Number(scoreData?.future || 0)
+      };
 
       const criterionOrder = [
         "emotion",
@@ -5805,7 +5658,7 @@ function showAIResult(result) {
       // 本当にAI判定を必須にするにはサーバーのプロンプト・返却形式も変更すること。
       const aiChoice = String(
         scoreData?.primaryCriterion ?? scoreData?.primary_criterion ?? ""
-      ).trim().toLowerCase().replace(/^meaning$/, "learning");
+      ).trim().toLowerCase();
       if (highestCriteria.includes(aiChoice)) return aiChoice;
       return highestCriteria[0] || "emotion";
     }
@@ -6110,20 +5963,9 @@ function showAIResult(result) {
       renderHistory();
     }
 
-    // 表示中のリングと同じ「直近30日間」の判定で絞り込む。
-    function setHistoryRingFilter(rank) {
-      currentHistoryRingFilter = rank;
-      renderHistory();
-    }
-
     function renderHistory() {
       const history = document.getElementById("history");
-      clearHistoryPhotoResources();
       history.innerHTML = "";
-      if (memoryStorageState !== "ready") {
-        history.textContent = memoryStorageState === "error" ? "思い出の読み込みに失敗しました。再読み込みしてください。" : "思い出を読み込み中です…";
-        return;
-      }
 
       if (memories.length === 0) {
         history.innerHTML =
@@ -6144,11 +5986,7 @@ function showAIResult(result) {
           currentHistoryValueFilter === "all" ||
           primaryCriterion === currentHistoryValueFilter;
 
-        const ringMatches =
-          currentHistoryRingFilter === "all" ||
-          getMemoryGlowLevel(memory) === Number(currentHistoryRingFilter);
-
-        return categoryMatches && valueMatches && ringMatches;
+        return categoryMatches && valueMatches;
       });
 
       if (filteredMemories.length === 0) {
@@ -6172,10 +6010,6 @@ function showAIResult(result) {
           memory.primaryCriterion ||
           getPrimaryCriterion(scores);
 
-        const glowLevel = getMemoryGlowLevel(memory);
-        const glowNames = ["光なし", "ブロンズ", "シルバー", "ゴールド", "ダイヤモンド"];
-        const glowName = glowNames[glowLevel];
-
         const memoryDate = getMemoryDate(memory);
         const displayDate =
           memoryDate && !Number.isNaN(memoryDate.getTime())
@@ -6194,6 +6028,11 @@ function showAIResult(result) {
           }
         };
 
+        // 写真が保存されている記録だけ、最初の1枚をサムネイルに使用
+        const firstPhoto = Array.isArray(memory.photos)
+          ? memory.photos.find(photo => typeof photo === "string" && /^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(photo))
+          : null;
+
         div.innerHTML = `
           <div class="history-card-layout">
             <div class="history-card-text">
@@ -6203,84 +6042,85 @@ function showAIResult(result) {
               </div>
               <h4>${escapeHtml(title)}</h4>
               <div class="history-card-bottom">
-                <span class="history-criterion-ring-row">
-                  <span class="primary-criterion ${CRITERIA_ORDER.includes(primaryCriterion) ? 'criterion-' + primaryCriterion : ''}">
-                    主な評価：${escapeHtml(CRITERIA_LABELS[primaryCriterion] || "未分類")}
-                  </span>
-                  <span class="history-current-ring ring-level-${glowLevel}" aria-label="現在のリング：${glowName}（直近30日間の閲覧回数）" title="現在のリング：${glowName}">
-                    <span class="history-ring-symbol" aria-hidden="true"></span><span>${glowName}</span>
-                  </span>
+                <span class="primary-criterion">
+                  主な評価：${escapeHtml(CRITERIA_LABELS[primaryCriterion] || "未分類")}
                 </span>
                 <span class="history-card-arrow" aria-hidden="true">›</span>
               </div>
             </div>
             <div class="history-card-thumbnail" aria-label="思い出の写真">
-              <span class="history-card-thumbnail-placeholder" aria-label="${memory.savedPhotoCount ? '写真読み込み待ち' : '写真なし'}">▧</span>
+              ${firstPhoto
+                ? `<img src="${firstPhoto}" alt="${escapeHtml(title)}の写真" loading="lazy">`
+                : `<span class="history-card-thumbnail-placeholder" aria-label="写真なし">▧</span>`}
             </div>
           </div>
         `;
 
         history.appendChild(div);
-        loadHistoryThumbnail(div.querySelector(".history-card-thumbnail"), memory, title);
       });
     }
 
     // 評価理由を5つの項目ごとに分割して表示する（既存のAI結果に対応）
-    function getMemoryReasonByCriterion(reason, structured) {
-      const mapped = {};
-      const aliases = {emotion:'emotion',learning:'learning',meaning:'learning',rarity:'rarity',relationship:'relationship',future:'future',futureimpact:'future','感情':'emotion','学び':'learning','意味・学び':'learning','意味や学び':'learning','希少性':'rarity','人間関係':'relationship','将来への影響':'future'};
-      const raw = typeof reason === 'string' ? reason.trim() : '';
-      const source = raw.replace(/\*\*/g,'').replace(/[０-５]/g,c=>String(c.charCodeAt(0)-65248));
-      const pattern = /(?:^|[\s。；;、,])(?:[-・●]\s*|\d+[.)．]\s*)?(意味・学び|意味や学び|将来への影響|人間関係|希少性|感情|学び|futureImpact|relationship|emotion|learning|meaning|rarity|future)\s*(?:(?:[（(]\s*[0-5](?:\s*[／/]\s*5|\s*点)?\s*[）)]|[0-5](?:\s*[／/]\s*5|\s*点))\s*)?(?:[:：=、。．]|\s*[-－])\s*/gi;
+    function getMemoryReasonByCriterion(reason) {
+      const source = String(reason || "")
+        .replace(/\bfutureImpact\b\s*[:：]?/gi, "将来への影響：")
+        .replace(/\bemotion\b\s*[:：]?/gi, "感情：")
+        .replace(/\blearning\b\s*[:：]?/gi, "学び：")
+        .replace(/\bmeaning\b\s*[:：]?/gi, "学び：")
+        .replace(/\brarity\b\s*[:：]?/gi, "希少性：")
+        .replace(/\brelationship\b\s*[:：]?/gi, "人間関係：")
+        .replace(/\bfuture\b\s*[:：]?/gi, "将来への影響：");
+      const keys = CRITERIA_ORDER;
+      const labels = keys.map(key => CRITERIA_LABELS[key]);
+      const pattern = new RegExp('(' + labels.map(escapeRegExp).join('|') + ')\\s*[:：]\\s*', 'g');
       const matches = [...source.matchAll(pattern)];
-      matches.forEach((match,i)=>{
-        const key=aliases[match[1].toLowerCase()];
-        const value=cleanMemoryEvaluationText(source.slice(match.index+match[0].length,i+1<matches.length?matches[i+1].index:source.length));
-        if(key && value) mapped[key]=value;
+      const mapped = {};
+      matches.forEach((match, index) => {
+        const from = match.index + match[0].length;
+        const to = index + 1 < matches.length ? matches[index + 1].index : source.length;
+        const value = source.slice(from, to).trim();
+        if (value) mapped[keys[labels.indexOf(match[1])]] = value;
       });
-      let parsed = reason;
-      if (typeof reason === 'string' && reason.trim().startsWith('{')) {
-        try { parsed=JSON.parse(reason); } catch(e) { parsed=null; }
-      }
-      for (const obj of [parsed,structured]) {
-        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) continue;
-        for (const [name,value] of Object.entries(obj)) {
-          const key=aliases[name.toLowerCase()];
-          const text=cleanMemoryEvaluationText(typeof value==='string'?value:value?.reason);
-          if(key && text) mapped[key]=text;
-        }
-      }
-      return {mapped,raw};
+      return {mapped, raw: source.trim()};
     }
 
+    // 数字の二重表示やAI理由の長文化を防ぐ。AIの再判定はせず、保存済み文章を整形する。
     function cleanMemoryEvaluationText(value) {
-      if (typeof value !== 'string') return '';
-      let text=value.trim().replace(/[０-５]/g,c=>String(c.charCodeAt(0)-65248));
-      if (/^(取得できません|各項目の点数評価理由を取得できませんでした。?)$/.test(text)) return '';
-      return text.replace(/^\s*(?:[（(]\s*)?[0-5](?:\s*[／/]\s*5(?:\s*点)?|\s*点)(?:\s*[）)])?[。．、,:：\s]*/u,'')
-        .replace(/^\s*理由(?:は|[:：])\s*/u,'').trim();
+      if (!value || String(value).trim() === '取得できません') return '';
+      return String(value)
+        .replace(/^[\s\u3000]*(?:[0-5](?:\s*\/\s*5)?\s*点(?:満点)?[。．、,:：\s]*)+/u, '')
+        .replace(/^[\s\u3000]*(?:感情|学び|希少性|人間関係|将来への影響)\s*[:：]\s*/u, '')
+        .replace(/\s+/g, ' ').trim();
     }
 
-    async function openMemoryDetail(index) {
-      if (!isMemoryStorageReady()) return;
-      const revision = ++memoryDetailRevision;
+    // 保存済みのAI評価理由を、内容を残しつつ短い1文にする。
+    // CSSで文章を途中から隠すことはしない。長い文は句点・読点で区切り、
+    // 表示した文は必ず最後まで読めるようにする。
+    function shortMemoryEvaluationText(value) {
+      const text = cleanMemoryEvaluationText(value);
+      if (!text) return '';
+      const sentences = text.split(/(?<=[。！？!?])/u).map(s => s.trim()).filter(Boolean);
+      const first = sentences[0] || text;
+      // 先頭の一文を採用し、無理に文字数で切らない。
+      // 表示幅が狭い場合も全文を表示し、末尾を「…」で隠さない。
+      return first;
+
+    }
+
+    function openMemoryDetail(index) {
       const memory = memories[index];
       const dialog = document.getElementById('memoryDetailDialog');
       const content = document.getElementById('memoryDetailContent');
       if (!memory || !dialog || !content) return;
 
-      try { await recordMemoryView(index); }
-      catch (error) {
-        console.error(error);
-        ons.notification.toast("閲覧回数を保存できませんでした。", {timeout:2500});
-      }
-      if (revision !== memoryDetailRevision || !isMemoryStorageReady(false)) return;
+      recordMemoryView(index);
       const scores = getMemoryCriterionScores(memory);
-      const primaryCriterion = getPrimaryCriterion(memory);
+      const primaryCriterion = memory.primaryCriterion ||
+        getPrimaryCriterion(scores);
       const memoryDate = getMemoryDate(memory);
       const displayDate = memoryDate && !Number.isNaN(memoryDate.getTime())
         ? memoryDate.toLocaleDateString('ja-JP') : String(memory.date || '');
-      const reasons = getMemoryReasonByCriterion(memory.reason, memory.criterionReasons);
+      const reasons = getMemoryReasonByCriterion(memory.reason);
       const viewCount = Math.max(0, Number(memory.viewCount || 0));
       const recentViews = (Array.isArray(memory.viewHistory) ? memory.viewHistory : [])
         .filter(t => Number(t) <= Date.now() && Number(t) >= Date.now() - 30 * 86400000).length;
@@ -6288,32 +6128,26 @@ function showAIResult(result) {
       const glowText = ['光なし（くすんだ色）', 'ブロンズ', 'シルバー', 'ゴールド', 'ダイヤモンド'][glowLevel];
       // 砂時計の描画と同じ判定を使う（色・大きさ・輝き）。
       // プレビューのみ見やすいようCSSで2倍表示し、判定値は変更しない。
-      const sandScore = getMemoryTotalScore(memory);
+      const sandScore = Number(memory.totalScore ?? memory.score ?? CRITERIA_ORDER.reduce((sum, key) => sum + Math.max(0, Math.min(5, Number(scores[key]) || 0)), 0));
       const sandCriterion = sandScore === 0 ? 'zero' : primaryCriterion;
       const sandSize = getTotalScoreGrainSize(sandScore);
       const sandClasses = 'value-grain ' + (CRITERIA_ORDER.includes(sandCriterion) || sandCriterion === 'zero' ? sandCriterion : 'zero') +
         ' shape-sand memory-glow-' + glowLevel + (glowLevel === 0 ? ' memory-view-zero' : '');
-      // 詳細を開いた時だけ写真を読み込む。評価表示は写真読み込み失敗時も維持する。
-      let photoBlobs = [], photoReadFailed = false;
-      try { photoBlobs = await loadMemoryPhotos(memory.storageId); }
-      catch (error) { photoReadFailed = true; console.error(error); }
-      if (revision !== memoryDetailRevision || !isMemoryStorageReady(false)) return;
-      releasePhotoUrls(detailPhotoUrls);
-      const photos = photoBlobs.filter(photo => photo instanceof Blob).map(photo => {
-        const url = URL.createObjectURL(photo);
-        detailPhotoUrls.add(url);
-        return url;
-      });
-      const evaluationTotal = sandScore;
+      const photos = Array.isArray(memory.photos)
+        ? memory.photos.filter(photo => typeof photo === 'string' && /^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(photo))
+        : [];
+      const evaluationTotal = CRITERIA_ORDER.reduce((sum, key) =>
+        sum + Math.max(0, Math.min(5, Number(scores[key]) || 0)), 0);
       const evaluationHtml = CRITERIA_ORDER.map(key => {
         const point = Math.max(0, Math.min(5, Number(scores[key]) || 0));
         const level = Math.round(point);
         const bar = Array.from({length: 5}, (_, i) =>
           `<span class="memory-eval-segment ${i < level ? 'filled' : ''}"></span>`).join('');
+        const reason = shortMemoryEvaluationText(reasons.mapped[key]);
         return `<div class="memory-eval-item">
-          <div class="memory-eval-heading"><b>${CRITERIA_LABELS[key]}</b><span>${point} / 5点</span></div>
-          <div class="memory-eval-bar" role="img" aria-label="${point} / 5">${bar}</div>
-          <p class="memory-eval-reason">${escapeHtml(reasons.mapped[key] || 'この項目の評価理由は記録されていません。')}</p>
+          <div class="memory-eval-heading"><b>${CRITERIA_LABELS[key]}</b><b>${point} / 5</b></div>
+          <div class="memory-eval-bar" aria-hidden="true">${bar}</div>
+          <p class="memory-eval-reason">${escapeHtml(reason || '評価理由の記録がありません。')}</p>
         </div>`;
       }).join('');
 
@@ -6327,7 +6161,6 @@ function showAIResult(result) {
         <section class="memory-detail-section">
           <h4 class="memory-compact-heading" id="memoryEvaluationTitle">5項目のAI評価と理由</h4>
           <div class="memory-eval-items">${evaluationHtml}</div>
-          ${CRITERIA_ORDER.some(key => !reasons.mapped[key]) && cleanMemoryEvaluationText(reasons.raw) ? `<div class="memory-eval-fallback"><b>保存済みの評価理由（原文）</b><p>${escapeHtml(reasons.raw)}</p></div>` : ''}
           <div class="memory-eval-total"><span>5項目の合計評価</span><strong>${evaluationTotal} / 25点</strong></div>
         </section>
         <section class="memory-detail-section">
@@ -6335,7 +6168,7 @@ function showAIResult(result) {
           <div class="memory-detail-photo-grid">
             ${photos.length
               ? photos.map((photo, i) => `<img src="${photo}" alt="判断に使用した写真 ${i + 1}" loading="lazy">`).join('')
-              : `<p class="memory-detail-photo-note">${photoReadFailed ? '写真を読み込めませんでした。再度開いてください。' : '保存された写真データがないため、表示できません。'}</p>`}
+              : '<p class="memory-detail-photo-note">保存された写真データがないため、表示できません。</p>'}
           </div>
         </section>
         <section class="memory-detail-section">
@@ -6343,7 +6176,7 @@ function showAIResult(result) {
           <div class="memory-reflection-grid">
             <div><small>閲覧回数（累計）</small><strong>${viewCount}回</strong></div>
             <div class="memory-current-sand-card">
-              <small>現在の砂（2倍表示）</small>
+              <small>現在の砂</small>
               <div class="memory-current-sand-stage" aria-label="現在の砂の状態：${escapeHtml(glowText)}">
                 <span class="${sandClasses}" style="width:${sandSize}px;height:${sandSize}px" aria-hidden="true"></span>
               </div>
@@ -6357,8 +6190,6 @@ function showAIResult(result) {
     }
 
     function closeMemoryDetail() {
-      memoryDetailRevision++;
-      releasePhotoUrls(detailPhotoUrls);
       const dialog = document.getElementById("memoryDetailDialog");
       if (dialog) dialog.hide();
     }
@@ -6366,33 +6197,26 @@ function showAIResult(result) {
     // ==============================
     // お気に入り・見返し回数
     // ==============================
-    // 閲覧回数は対象の1件だけを更新する。写真を書き直さない。
-    async function recordMemoryView(index) {
-      const memory = memories[index];
-      if (!memory || !isMemoryStorageReady(false)) return;
-      const updated = await memoryTransaction([MEMORY_RECORD_STORE], "readwrite", (tx, done, fail) => {
-        const store = tx.objectStore(MEMORY_RECORD_STORE);
-        const request = store.get(memory.storageId);
-        request.onsuccess = () => {
-          try {
-            const record = request.result;
-            if (!record) throw new Error("Memory not found");
-            record.viewCount = Math.max(0, Number(record.viewCount || 0)) + 1;
-            const now = Date.now();
-            const history = Array.isArray(record.viewHistory) ? record.viewHistory : [];
-            record.viewHistory = history.filter(t => Number(t) >= now - 30 * 86400000 && Number(t) <= now);
-            record.viewHistory.push(now);
-            store.put(record);
-            done(record);
-          } catch (e) { fail(e); }
-        };
-      });
-      Object.assign(memory, updated);
-      if (!memoryResetBusy) {
-        renderHistory();
-        initializePeriodFilter();
-        updateValueDisplay();
-      }
+    function saveMemoriesAndRefresh() {
+      localStorage.setItem(
+        STORAGE_KEYS.memories,
+        JSON.stringify(memories)
+      );
+
+      renderHistory();
+      initializePeriodFilter();
+      updateValueDisplay();
+    }
+
+    // 思い出の詳細を開いた時に自動で閲覧を記録する。
+    function recordMemoryView(index) {
+      if (index < 0 || index >= memories.length) return;
+      memories[index].viewCount = Math.max(0, Number(memories[index].viewCount || 0)) + 1;
+      const now = Date.now();
+      const history = Array.isArray(memories[index].viewHistory) ? memories[index].viewHistory : [];
+      memories[index].viewHistory = history.filter(t => Number(t) >= now - 30 * 86400000 && Number(t) <= now);
+      memories[index].viewHistory.push(now);
+      saveMemoriesAndRefresh();
     }
 
     // ==============================
@@ -6404,8 +6228,7 @@ function showAIResult(result) {
           remainingTime = Math.max(0, Math.floor((timerEndAt - Date.now()) / 1000));
         } else if (remainingTime > 0) remainingTime--;
 
-        try { localStorage.setItem(STORAGE_KEYS.remainingTime, remainingTime); }
-        catch (error) { console.warn("残り時間の保存に失敗", error); }
+        localStorage.setItem(STORAGE_KEYS.remainingTime, remainingTime);
 
         updateTimeDisplay();
       }, 1000);
@@ -6561,13 +6384,11 @@ function showAIResult(result) {
     }
 
     function clearInputForm() {
-      photoSelectionRevision++;
-      photoSelectionPending = false;
       document.getElementById("memo").value = "";
       document.getElementById("photoInput").value = "";
       document.getElementById("previewArea").innerHTML = "";
       document.getElementById("photoCount").textContent =
-        "選択された写真：0 / 3枚";
+        "選択された写真：0枚";
 
       selectedPhotoContexts = [];
 
@@ -6588,29 +6409,21 @@ function showAIResult(result) {
     // リセット
     // ==============================
     function resetValueData() {
-      if (memoryAiBusy || !isMemoryStorageReady()) return;
       ons.notification.confirm("価値の砂と記録をリセットしますか？")
-        .then(async function(answer) {
-          if (answer !== 1 || memoryAiBusy || !isMemoryStorageReady()) return;
-          memoryResetBusy = true;
-          memoryDetailRevision++;
-          try {
-            await memoryTransaction([MEMORY_RECORD_STORE, MEMORY_PHOTO_STORE], "readwrite", (tx) => {
-              tx.objectStore(MEMORY_RECORD_STORE).clear();
-              tx.objectStore(MEMORY_PHOTO_STORE).clear();
-            });
-            // 移行マーカーは残し、リセット済みの旧データが復活しないようにする。
+        .then(function(answer) {
+          if (answer === 1) {
             memories = [];
             totalScore = 0;
-            closeMemoryDetail();
+
+            localStorage.removeItem(STORAGE_KEYS.memories);
+            localStorage.removeItem(STORAGE_KEYS.totalScore);
+
             document.getElementById("aiResultBox").style.display = "none";
+
             updateDebug("価値の砂と記録をリセットしました。");
             initializePeriodFilter();
             updateDisplay();
-          } catch (error) {
-            console.error(error);
-            ons.notification.alert("記録をリセットできませんでした。保存済みデータは変更していません。");
-          } finally { memoryResetBusy = false; }
+          }
         });
     }
 
@@ -6732,7 +6545,7 @@ function showAIResult(result) {
     // 説明枠内の操作は許可（戻る・次へ・スキップ・完了）。
     const controls=overlay.querySelector(':scope > .tutorial-controls');
     if((panel && panel.contains(event.target)) || (controls && controls.contains(event.target))) return;
-    // STEP 9 の場所案内中だけ、月・年・全期間の切り替えタップを許可。
+    // STEP 9 の場所案内中だけ、月・年・人生の切り替えタップを許可。
     if(overlay.classList.contains('tutorial-period-interactive') &&
        event.target instanceof Element &&
        event.target.closest('#homeView .hourglass-period-tabs button[data-hourglass-period]')) return;
@@ -6941,7 +6754,7 @@ function showAIResult(result) {
 </style>
 
 <style id="tutorial-period-tap-20261127">
-/* STEP 9 の案内だけ背後の月・年・全期間ボタンへのタップを通す。
+/* STEP 9 の案内だけ背後の月・年・人生ボタンへのタップを通す。
    ほかのアプリ操作は document のガードで従来どおり遮断する。 */
 #tutorialOverlay.is-open.tutorial-period-interactive { pointer-events:none!important; }
 #tutorialOverlay.is-open.tutorial-period-interactive::before { display:none!important; }
@@ -6950,6 +6763,74 @@ function showAIResult(result) {
 #tutorialPanel .tutorial-period-demo-buttons { display:flex;gap:8px;justify-content:center;margin:10px 0; }
 #tutorialPanel .tutorial-period-demo-button {flex:1;min-height:42px;border-radius:999px;border:1px solid #dbcab0;background:#fff;color:#5a4a35;font-weight:650;cursor:pointer;touch-action:manipulation;}
 #tutorialPanel .tutorial-period-demo-button.selected {background:#f4e3bd;border-color:#c59d5a;color:#80551c;box-shadow:inset 0 0 0 1px #d9b779;}
+</style>
+
+<style id="tutorial-step6-color-centered-20261209">
+/* STEP 6-2：2列の各カードを中央揃え。5番目は中央に配置。 */
+#tutorialPanel .tutorial-sand-color-list {
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;
+  justify-items:stretch!important;
+}
+#tutorialPanel .tutorial-sand-color-list > span {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:6px!important;
+  min-height:112px!important;
+  padding:12px 8px!important;
+  text-align:center!important;
+}
+#tutorialPanel .tutorial-sand-color-list > span:last-child:nth-child(odd) {
+  grid-column:1/-1!important;
+  width:calc((100% - 10px)/2)!important;
+  justify-self:center!important;
+}
+#tutorialPanel .tutorial-sand-color-list > span > .kyoto-demo-dot {
+  display:block!important;
+  width:19px!important;
+  height:19px!important;
+  margin:0 auto 2px!important;
+  flex-shrink:0!important;
+}
+#tutorialPanel .tutorial-sand-color-list .tutorial-color-text {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:4px!important;
+  width:100%!important;
+  min-width:0!important;
+  text-align:center!important;
+}
+#tutorialPanel .tutorial-sand-color-list .tutorial-color-text > b,
+#tutorialPanel .tutorial-sand-color-list .tutorial-color-text > small {
+  display:block!important;
+  width:100%!important;
+  text-align:center!important;
+  writing-mode:horizontal-tb!important;
+  white-space:normal!important;
+  word-break:keep-all!important;
+  overflow-wrap:normal!important;
+}
+#tutorialPanel .tutorial-sand-color-list .tutorial-color-text > b {
+  font-size:13px!important;
+  font-weight:750!important;
+  line-height:1.4!important;
+}
+#tutorialPanel .tutorial-sand-color-list .tutorial-color-text > small {
+  font-size:12px!important;
+  font-weight:500!important;
+  line-height:1.5!important;
+  color:#50453a!important;
+}
+@media(max-width:360px) {
+  #tutorialPanel .tutorial-sand-color-list > span {padding:10px 5px!important;min-height:112px!important;}
+  #tutorialPanel .tutorial-sand-color-list .tutorial-color-text > b {font-size:12px!important;}
+  #tutorialPanel .tutorial-sand-color-list .tutorial-color-text > small {font-size:11px!important;}
+}
 </style>
 </body>
 </html>

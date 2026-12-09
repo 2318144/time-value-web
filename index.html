@@ -2518,9 +2518,11 @@ body.home-fit-mode #homeView .score-box #timeText {
                 <option value="month">月</option>
                 <option value="week">週</option>
                 <option value="day">日</option>
+                <option value="hour">時間</option>
+                <option value="minute">分</option>
               </select>
             </div>
-            <p class="criteria-note">例：2年、6か月、3週間、10日</p>
+            <p class="criteria-note">例：2年、6か月、3週間、10日、12時間、3分</p>
           </div>
           <ons-button modifier="large" class="main-button" onclick="saveTimerSettings()">
             この設定で砂時計を表示する
@@ -2959,6 +2961,8 @@ body.home-fit-mode #homeView .score-box #timeText {
         if (periodUnit === "month") endDate.setTime(addCalendarMonthsClamped(startDate, periodValue).getTime());
         if (periodUnit === "week") endDate.setDate(endDate.getDate() + periodValue * 7);
         if (periodUnit === "day") endDate.setDate(endDate.getDate() + periodValue);
+        if (periodUnit === "hour") endDate.setTime(startDate.getTime() + periodValue * 60 * 60 * 1000);
+        if (periodUnit === "minute") endDate.setTime(startDate.getTime() + periodValue * 60 * 1000);
 
         totalLifeTime = Math.max(1, Math.floor((endDate - startDate) / 1000));
         timerEndAt = endDate.getTime();
@@ -4813,7 +4817,7 @@ usedMemoryHistory:
 
     function getCurrentPeriodLabel() {
       if (currentPeriodMode === "custom") {
-        const unitLabels = { year: "年", month: "か月", week: "週間", day: "日" };
+        const unitLabels = { year: "年", month: "か月", week: "週間", day: "日", hour: "時間", minute: "分" };
         return "設定期間（" + shortTimerValue + (unitLabels[shortTimerMode] || "日") + "）";
       }
       if (currentPeriodMode === "year") {
@@ -6235,8 +6239,8 @@ function showAIResult(result) {
     }
 
     // 残り時間は設定時の単位に応じて固定表示する。
-    // 年／人生: 年・月・週・日、月: 月・週・日、週: 週・日、日: 日
-    // 下段は共通で時間・分・秒。表示モードのタップ切替はなし。
+    // 年／人生: 年・月・週・日、月: 月・週・日、週: 週・日、日: 日、時間: 時間、分: 分
+    // 下段は補助表示（時間以下の細かい単位）。表示モードのタップ切替はなし。
     function remainingTimeUnit() {
       return currentTimerMode === 'life' ? 'life' : shortTimerMode;
     }
@@ -6285,18 +6289,34 @@ function showAIResult(result) {
       const secs = left % 60;
 
       let primary;
+      let secondary;
       if (unit === 'life' || unit === 'year') {
         primary = years + '年 ' + months + 'か月 ' + weeks + '週 ' + days + '日';
+        secondary = pad(hours) + '時間 ' + pad(minutes) + '分 ' + pad(secs) + '秒';
       } else if (unit === 'month') {
         primary = months + 'か月 ' + weeks + '週 ' + days + '日';
+        secondary = pad(hours) + '時間 ' + pad(minutes) + '分 ' + pad(secs) + '秒';
       } else if (unit === 'week') {
         primary = weeks + '週 ' + days + '日';
+        secondary = pad(hours) + '時間 ' + pad(minutes) + '分 ' + pad(secs) + '秒';
+      } else if (unit === 'day') {
+        primary = days + '日';
+        secondary = pad(hours) + '時間 ' + pad(minutes) + '分 ' + pad(secs) + '秒';
+      } else if (unit === 'hour') {
+        const totalHours = Math.floor(safeSeconds / 3600);
+        primary = totalHours + '時間';
+        secondary = pad(minutes) + '分 ' + pad(secs) + '秒';
+      } else if (unit === 'minute') {
+        const totalMinutes = Math.floor(safeSeconds / 60);
+        primary = totalMinutes + '分';
+        secondary = pad(secs) + '秒';
       } else {
         primary = days + '日';
+        secondary = pad(hours) + '時間 ' + pad(minutes) + '分 ' + pad(secs) + '秒';
       }
       return {
         primary,
-        secondary: pad(hours) + '時間 ' + pad(minutes) + '分 ' + pad(secs) + '秒'
+        secondary
       };
     }
 

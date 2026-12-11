@@ -57,7 +57,7 @@ const hourglassTutorialSteps=[
  {label:'砂時計・下',title:'思い出の価値を砂粒で表現しよう',description:'砂粒の色は代表的な価値、大きさはAIの評価点、周囲の輝きは見返した回数を表します。',selector:'#homeView .sand-bottom-clip',demo:'sand'},
  {label:'価値を見る',title:'記録した思い出を振り返ろう',description:'「価値を見る」では、思い出を一覧で確認できます。カテゴリ・価値・リングで絞り込み、登録順や撮影日順で並び替えられます。タップすると詳細を見られます。',selector:null,demo:'list'},
  {label:'思い出詳細・輝き',title:'思い出の価値を詳しく見てみよう',description:'詳細画面では、AIの評価とその理由を確認できます。砂の輝きは、直近30日間に思い出を見返した回数で変わります。',selector:null,demo:'detail'},
- {label:'表示期間・設定',title:'過去と未来の時間を見つめよう',description:'「月・年・人生」で、思い出を表示する期間を切り替えられます。上の砂の残り時間は、砂時計の上部から設定できます。',selector:'#homeView .hourglass-period-box',demo:'end'}
+ {label:'表示期間・設定',title:'過去と未来の時間を見つめよう',description:'「月・年・全期間」で、思い出を表示する期間を切り替えられます。上の砂の残り時間は、砂時計の上部から設定できます。',selector:'#homeView .hourglass-period-box',demo:'end'}
 ];
 let kyotoTutorialSelected=0;
 let kyotoTutorialShowingSand=false;
@@ -101,7 +101,7 @@ function renderKyotoTutorialDemo(step){
  if(step.demo==='sand')holder.innerHTML='<div class="kyoto-demo-label">清水寺の思い出の砂（1粒の見本）</div><div class="kyoto-demo-dots">'+dots+'</div>'+renderTutorialSandLegend();
  if(step.demo==='list')holder.innerHTML='<div class="kyoto-demo-label">清水寺の思い出（タップで詳細へ）</div>'+KYOTO_TUTORIAL_MEMORIES.map((item,i)=>'<button type="button" class="kyoto-demo-list-item" onclick="openKyotoTutorialDetail('+i+')"><span class="kyoto-demo-list-art">'+kyotoDemoIllustration(item.demoScene)+'</span><span><b>'+item.memoryTitle+'</b><small>'+CRITERIA_LABELS[item.primaryCriterion]+'｜'+item.date+'</small></span><span>›</span></button>').join('');
  if(step.demo==='detail')holder.innerHTML='<div class="kyoto-demo-label">清水寺の思い出の詳細と輝きを確認</div>'+example+'<div class="kyoto-demo-analysis"><b>AIが読み取った意味（例）</b><p>'+m.contextMeaning+'</p><b>時間価値の理由（例）</b><p>'+m.valueReason+'</p><small>主な価値：'+CRITERIA_LABELS[m.primaryCriterion]+'　｜　合計：'+m.totalScore+'/25（デモ）</small></div><div class="kyoto-demo-glow-guide"><span class="kyoto-demo-dot '+m.primaryCriterion+' demo-glow-'+getMemoryGlowLevel(m)+(getMemoryGlowLevel(m)===0?' demo-muted':'')+'"></span><span>この思い出を直近30日で見返した回数：'+((m.viewHistory||[]).length)+'回</span></div>'+'<div class="tutorial-detail-reference">リングの5段階は「砂時計・下」の説明でも確認できます。</div>';
- if(step.demo==='end')holder.innerHTML='<div class="kyoto-demo-label">思い出の表示期間を切り替えてみよう</div><div class="kyoto-demo-period-guide tutorial-period-demo-buttons" role="group" aria-label="思い出の表示期間">'+[['month','月'],['year','年'],['life','人生']].map(([mode,label])=>'<button type="button" class="tutorial-period-demo-button'+(hourglassPeriodMode===mode?' selected':'')+'" aria-pressed="'+(hourglassPeriodMode===mode)+'" onclick="setHourglassPeriod(\''+mode+'\');renderKyotoTutorialDemo(hourglassTutorialSteps[8]);">'+label+'</button>').join('')+'</div><small>切り替わるのは下部の思い出の砂です。上部の残り時間は「砂時計設定」から変更できます。</small><div class="kyoto-demo-finish">思い出を振り返りながら、これからの時間も大切にしましょう。<br>「完了」でアプリへ戻ります。</div>';
+ if(step.demo==='end')holder.innerHTML='<div class="kyoto-demo-label">思い出の表示期間を切り替えてみよう</div><div class="kyoto-demo-period-guide tutorial-period-demo-buttons" role="group" aria-label="思い出の表示期間">'+[['month','月'],['year','年'],['life','全期間']].map(([mode,label])=>'<button type="button" class="tutorial-period-demo-button'+(hourglassPeriodMode===mode?' selected':'')+'" aria-pressed="'+(hourglassPeriodMode===mode)+'" onclick="setHourglassPeriod(\''+mode+'\');renderKyotoTutorialDemo(hourglassTutorialSteps[8]);">'+label+'</button>').join('')+'</div><small>切り替わるのは下部の思い出の砂です。上部の残り時間は「砂時計設定」から変更できます。</small><div class="kyoto-demo-finish">思い出を振り返りながら、これからの時間も大切にしましょう。<br>「完了」でアプリへ戻ります。</div>';
 }
 function selectKyotoTutorialMemory(index){kyotoTutorialSelected=index;renderHourglassTutorial();}
 function openKyotoTutorialDetail(index){kyotoTutorialSelected=index;hourglassTutorialIndex=tutorialPages.findIndex(p=>p.stepIndex===7&&p.kind==='explain');renderHourglassTutorial();}
@@ -125,7 +125,7 @@ const tutorialGuideDescriptions={
  2:'上の砂は残り時間。デモでは3分から減っていきます。',
  3:'中央をタップすると、思い出を記録できます。',
  5:'記録した思い出は、砂時計の下部にたまっていきます。思い出が増えるほど、砂が蓄積されます。',
- 8:'「月・年・人生」をタップして切り替えてみましょう。'
+ 8:'「月・年・全期間」をタップして切り替えてみましょう。'
 };
 let hourglassTutorialIndex=0;
 // チュートリアル専用の3分タイマー。通常タイマーやlocalStorageは変更しない。
@@ -196,7 +196,7 @@ function renderHourglassTutorial(){
   overlay.classList.toggle('tutorial-guide-page',isGuide);
   overlay.classList.toggle('tutorial-step3-combined',isCombinedStep3);
   overlay.classList.toggle('tutorial-step4-combined',isCombinedStep4);
-  // STEP 9 の場所案内だけ、背後の月・年・人生ボタンを操作可能にする。
+  // STEP 9 の場所案内だけ、背後の月・年・全期間ボタンを操作可能にする。
   overlay.classList.toggle('tutorial-period-interactive',isGuide && page.stepIndex===8);
   overlay.classList.toggle('tutorial-explanation-page',!isGuide);
   overlay.classList.remove('tutorial-step-upper');
@@ -1750,7 +1750,7 @@ html, body { touch-action: manipulation; }
 </style>
 
 <style id="period-controls-always-two-rows-20261106">
-/* 表示期間は常に2段。上：月・年・人生、下：年月選択。砂時計と下部メニューは変更しない。 */
+/* 表示期間は常に2段。上：月・年・全期間、下：年月選択。砂時計と下部メニューは変更しない。 */
 #homeView .hourglass-period-box,
 body.home-fit-mode #homeView .hourglass-period-box {
   display:flex!important; flex-direction:column!important; flex-wrap:nowrap!important;
@@ -1779,7 +1779,7 @@ body.home-fit-mode #homeView .hourglass-month-nav {
 }
 </style>
 <style id="period-active-emphasis-20261106">
-/* 選択中の「月・年・人生」を砂時計の金色に合わせて強調 */
+/* 選択中の「月・年・全期間」を砂時計の金色に合わせて強調 */
 #homeView .hourglass-period-tabs button,
 body.home-fit-mode #homeView .hourglass-period-tabs button {
   position:relative;
@@ -1806,7 +1806,7 @@ body.home-fit-mode #homeView .hourglass-period-tabs button.active {
 }
 </style>
 <style id="life-period-label-20261106">
-/* 人生モードでは選択可能な年月がないため、ラベル表示のみとする */
+/* 全期間モードでは選択可能な年月がないため、ラベル表示のみとする */
 #homeView .hourglass-month-nav .hourglass-date-trigger:disabled,
 body.home-fit-mode #homeView .hourglass-month-nav .hourglass-date-trigger:disabled {
   opacity:1!important;
@@ -1821,7 +1821,7 @@ body.home-fit-mode #homeView .hourglass-month-nav .hourglass-date-trigger:disabl
 }
 </style>
 <style id="period-touch-target-larger-20261106">
-/* 月・年・人生：見た目を少し拡大し、タップ領域を40pxに */
+/* 月・年・全期間：見た目を少し拡大し、タップ領域を40pxに */
 #homeView .hourglass-period-tabs,
 body.home-fit-mode #homeView .hourglass-period-tabs {
   padding:3px!important;
@@ -2318,7 +2318,7 @@ body.home-fit-mode #homeView .score-box #timeText {
         <div class="hourglass-period-tabs" role="group" aria-label="表示期間を選択">
           <button type="button" class="active" data-hourglass-period="month" onclick="setHourglassPeriod('month')" aria-pressed="true">月</button>
           <button type="button" data-hourglass-period="year" onclick="setHourglassPeriod('year')" aria-pressed="false">年</button>
-          <button type="button" data-hourglass-period="life" onclick="setHourglassPeriod('life')" aria-pressed="false">人生</button>
+          <button type="button" data-hourglass-period="life" onclick="setHourglassPeriod('life')" aria-pressed="false">全期間</button>
         </div>
         <div class="hourglass-month-nav" aria-label="表示期間の移動">
           <button id="hourglassPeriodPrev" type="button" onclick="shiftHourglassMonth(-1)" aria-label="前の期間">‹</button>
@@ -2358,10 +2358,10 @@ body.home-fit-mode #homeView .score-box #timeText {
       <h2 class="view-heading">思い出を記録</h2>
       <p class="view-description">写真やメモから、思い出の価値をAIで評価します。</p>
       <div class="form-box">
-        <label>写真を複数選択</label>
+        <label for="photoInput">写真を選択（最大3枚）</label>
         <input type="file" accept="image/*" id="photoInput" multiple>
 
-        <div class="photo-count" id="photoCount">選択された写真：0枚</div>
+        <div class="photo-count" id="photoCount">選択された写真：0 / 3枚</div>
         <div class="preview-area" id="previewArea"></div>
 
         <!-- カレンダー連携は任意。予定はAI分析用の撮影日文脈にも活用する -->
@@ -2692,6 +2692,7 @@ body.home-fit-mode #homeView .score-box #timeText {
     const CLIENT_ID = "952243324721-45kvm26hm2o97ccjl53al2b1arq8l8ok.apps.googleusercontent.com";
     const SCOPES = "https://www.googleapis.com/auth/calendar.readonly";
 
+    const MAX_MEMORY_PHOTOS = 3;
     const MAX_VALUE_SCORE = 500;
     const DEFAULT_TIMER_DURATION = 24 * 60 * 60;
 
@@ -2814,6 +2815,8 @@ body.home-fit-mode #homeView .score-box #timeText {
 
     let latestCalendarEvents = [];
     let selectedPhotoContexts = [];
+    let photoSelectionVersion = 0;
+    let photoSelectionPending = false;
 
     const calendarEventsCache = new Map();
     const locationNameCache = new Map();
@@ -3720,7 +3723,9 @@ function syncBirthdaySelects(){
     }
 
     document.getElementById("photoInput").addEventListener("change", async function(event) {
-      const files = event.target.files;
+      const version = ++photoSelectionVersion;
+      const files = Array.from(event.target.files);
+      photoSelectionPending = false;
       const previewArea = document.getElementById("previewArea");
       const photoDebug = document.getElementById("photoDebug");
 
@@ -3728,15 +3733,30 @@ function syncBirthdaySelects(){
       selectedPhotoContexts = [];
       renderPhotoDateCalendarEvents();
 
+      if (files.length > MAX_MEMORY_PHOTOS) {
+        event.target.value = "";
+        document.getElementById("photoCount").textContent = "選択された写真：0 / 3枚";
+        updatePhotoDebug();
+        ons.notification.alert("写真は最大3枚まで選択できます。1〜3枚を選び直してください。");
+        return;
+      }
+      if (!files.length) {
+        document.getElementById("photoCount").textContent = "選択された写真：0 / 3枚";
+        updatePhotoDebug();
+        return;
+      }
+      photoSelectionPending = true;
       if (photoDebug) {
         photoDebug.innerHTML = "写真情報を取得中...";
       }
 
       document.getElementById("photoCount").textContent =
-        "選択された写真：" + files.length + "枚";
+        "選択された写真：" + files.length + " / " + MAX_MEMORY_PHOTOS + "枚";
 
+      try {
       for (const file of files) {
         const photoInfo = await getPhotoInfo(file);
+        if (version !== photoSelectionVersion) return;
 
         let relatedEvent = null;
 
@@ -3749,6 +3769,7 @@ function syncBirthdaySelects(){
           );
         }
 
+        if (version !== photoSelectionVersion) return;
         selectedPhotoContexts.push({
           fileName: photoInfo.fileName,
           fileType: photoInfo.fileType,
@@ -3771,15 +3792,28 @@ function syncBirthdaySelects(){
         });
 
         updatePhotoDebug();
-        previewPhoto(file, previewArea);
+        previewPhoto(file, previewArea, version);
       }
       await renderPhotoDateCalendarEvents();
+      } catch (error) {
+        if (version !== photoSelectionVersion) return;
+        event.target.value = "";
+        selectedPhotoContexts = [];
+        previewArea.innerHTML = "";
+        document.getElementById("photoCount").textContent = "選択された写真：0 / 3枚";
+        updatePhotoDebug();
+        renderPhotoDateCalendarEvents();
+        ons.notification.alert("写真情報の取得に失敗しました。写真を選び直してください。");
+      } finally {
+        if (version === photoSelectionVersion) photoSelectionPending = false;
+      }
     });
 
-    function previewPhoto(file, previewArea) {
+    function previewPhoto(file, previewArea, version) {
       const reader = new FileReader();
 
       reader.onload = function(e) {
+        if (version !== photoSelectionVersion) return;
         const img = document.createElement("img");
         img.src = e.target.result;
         previewArea.appendChild(img);
@@ -4201,9 +4235,11 @@ function syncBirthdaySelects(){
 
     async function prepareMemoryPhotos(files) {
       const photos = [];
-      for (const file of Array.from(files).slice(0, 8)) {
+      const limitedFiles = Array.from(files).slice(0, MAX_MEMORY_PHOTOS);
+      for (const [index, file] of limitedFiles.entries()) {
         const data = await makeMemoryPhotoData(file);
         if (data) photos.push(data);
+        updateMemoryProgress(80 + Math.round(13 * (index + 1) / limitedFiles.length), "写真を保存用に圧縮しています");
       }
       return photos;
     }
@@ -4213,7 +4249,7 @@ function syncBirthdaySelects(){
     // ==============================
     async function addMemoryByAI() {
       if (memoryAiBusy) return; // 二重送信を防止
-      const files = document.getElementById("photoInput").files;
+      const files = Array.from(document.getElementById("photoInput").files);
       const memo = document.getElementById("memo").value;
       const category = document.getElementById("category").value;
 
@@ -4222,13 +4258,25 @@ function syncBirthdaySelects(){
         return;
       }
 
+      if (files.length > MAX_MEMORY_PHOTOS) {
+        ons.notification.alert("写真は最大3枚までです。");
+        return;
+      }
+      if (photoSelectionPending || selectedPhotoContexts.length !== files.length) {
+        ons.notification.alert("写真情報の取得が完了してから記録してください。");
+        return;
+      }
+
       if (memo.trim() === "") {
         ons.notification.alert("思い出メモを入力してください");
         return;
       }
 
+      const photoContexts = selectedPhotoContexts.map(context => ({...context}));
+      let recordSaved = false;
       try {
         setLoading(true);
+        updateMemoryProgress(5, "評価の準備をしています");
         updateDebug(
           "状態：思い出を評価中<br>" +
           "AIサーバー：写真と情報を送信しています"
@@ -4237,9 +4285,11 @@ function syncBirthdaySelects(){
         const rawAIResult = await analyzeWithAI(
           files,
           category,
-          memo
+          memo,
+          photoContexts
         );
 
+        updateMemoryProgress(78, "AI評価結果を確認しています");
         const aiResult = normalizeAIResult(rawAIResult);
 
         console.log("AI結果:", aiResult);
@@ -4253,6 +4303,7 @@ function syncBirthdaySelects(){
           escapeHtml(CRITERIA_LABELS[getPrimaryCriterion(aiResult)] || "未分類")
         );
 
+        updateMemoryProgress(80, "写真を保存用に圧縮しています");
         const memoryPhotos = await prepareMemoryPhotos(files);
         const memory = {
           category,
@@ -4291,11 +4342,12 @@ function syncBirthdaySelects(){
           primaryCriterion: getPrimaryCriterion(aiResult),
           primaryCriterionReason: aiResult.primaryCriterionReason || "",
 
-          photoContexts: selectedPhotoContexts,
-          memoryDate: getPreferredMemoryDateForSave(selectedPhotoContexts),
+          photoContexts: photoContexts,
+          memoryDate: getPreferredMemoryDateForSave(photoContexts),
           date: new Date().toLocaleString("ja-JP")
         };
 
+        updateMemoryProgress(95, "思い出を端末に保存しています");
         memories.unshift(memory);
         totalScore += aiResult.totalScore;
 
@@ -4313,10 +4365,12 @@ function syncBirthdaySelects(){
             throw new Error('端末の保存容量が不足し、思い出を保存できませんでした。');
           }
         }
-        localStorage.setItem(
-          STORAGE_KEYS.totalScore,
-          String(totalScore)
-        );
+        // 思い出本体の保存成功後は、補助情報や表示の失敗で再送しない。
+        recordSaved = true;
+        try { localStorage.setItem(STORAGE_KEYS.totalScore, String(totalScore)); }
+        catch (error) { console.warn("合計点の保存に失敗しました", error); }
+        updateMemoryProgress(100, "記録が完了しました");
+        await new Promise(resolve => setTimeout(resolve, 350));
 
         // AI評価結果は保存済み。入力画面にはAIコメントを出さず完了案内を表示する。
         clearInputForm();
@@ -4336,7 +4390,12 @@ function syncBirthdaySelects(){
           "確認事項：サーバー設定とRenderの記録を確認してください"
         );
 
-        ons.notification.alert("思い出のAI評価に失敗しました");
+        if (recordSaved) {
+          document.getElementById("addView")?.classList.add("record-completed");
+          ons.notification.alert("思い出は保存済みですが、画面の更新に失敗しました。価値を見る画面から確認してください。");
+        } else {
+          showMemoryRecordError(error);
+        }
 
       } finally {
         setLoading(false);
@@ -4365,7 +4424,13 @@ function syncBirthdaySelects(){
       window.scrollTo({top:0,behavior:'smooth'});
     }
 
-    async function analyzeWithAI(files, category, memo) {
+    async function analyzeWithAI(files, category, memo, photoContexts) {
+      if (files.length < 1 || files.length > MAX_MEMORY_PHOTOS) {
+        throw new Error("写真は1〜3枚まで選択してください。");
+      }
+      if (!Array.isArray(photoContexts) || photoContexts.length !== files.length) {
+        throw new Error("写真と付随情報の件数が一致しません。");
+      }
       refreshProfileAge();
 
       const formData = new FormData();
@@ -4387,7 +4452,7 @@ function syncBirthdaySelects(){
       );
 
       // 過去の思い出は送信せず、今回の思い出に関する情報のみを使用する。
-      const photoContextsForAI = selectedPhotoContexts.map(function(context) {
+      const photoContextsForAI = photoContexts.map(function(context) {
         return {
           ...context,
           takenDateJST:
@@ -4403,18 +4468,28 @@ function syncBirthdaySelects(){
         JSON.stringify(photoContextsForAI)
       );
 
-      const response = await fetch(AI_SERVER_URL, {
-        method: "POST",
-        body: formData
+      // アップロードは実測、AI処理はサーバーから進捗が返らないため目安で表示する。
+      updateMemoryProgress(10, "写真と情報を送信しています");
+      const { responseText, status } = await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", AI_SERVER_URL);
+        xhr.timeout = 240000;
+        xhr.upload.onprogress = event => {
+          if (event.lengthComputable) updateMemoryProgress(10 + Math.round(20 * event.loaded / event.total), "写真と情報を送信しています");
+        };
+        xhr.upload.onload = () => startMemoryAiWaitProgress();
+        xhr.onload = () => { stopMemoryAiWaitProgress(); resolve({responseText: xhr.responseText, status: xhr.status}); };
+        xhr.onerror = () => { stopMemoryAiWaitProgress(); reject(new Error("ネットワーク通信に失敗しました")); };
+        xhr.ontimeout = () => { stopMemoryAiWaitProgress(); reject(new Error("timeout: サーバーの応答が時間切れになりました")); };
+        xhr.onabort = () => { stopMemoryAiWaitProgress(); reject(new Error("通信が中断されました")); };
+        xhr.send(formData);
       });
-
-      const responseText = await response.text();
 
       console.log("サーバー応答:");
       console.log(responseText);
 
-      if (!response.ok) {
-        throw new Error("HTTP " + response.status + " : " + responseText);
+      if (status < 200 || status >= 300) {
+        throw new Error("HTTP " + status + " : " + responseText);
       }
 
       try {
@@ -4786,7 +4861,7 @@ function syncBirthdaySelects(){
       if (currentPeriodMode === "month") {
         return selectedPeriodYear + "年" + selectedPeriodMonth + "月";
       }
-      return "人生全体";
+      return "全期間";
     }
 
     function updatePeriodFilterSummary(periodMemories) {
@@ -5215,7 +5290,7 @@ function showAIResult(result) {
     }
 
 
-    // ホームの砂時計は「月・年・人生」を独立して切り替える
+    // ホームの砂時計は「月・年・全期間」を独立して切り替える
     let hourglassPeriodMode = 'month';
     let hourglassDisplayMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     function getHourglassPeriodMemories() {
@@ -6338,10 +6413,63 @@ function showAIResult(result) {
     }
 
     let memoryAiBusy = false;
+    let memoryProgress = 0;
+    let memoryWaitTimer = null;
+    function updateMemoryProgress(value, message) {
+      memoryProgress = Math.max(memoryProgress, Math.min(100, Math.round(value)));
+      const bar = document.getElementById("memoryProgressBar");
+      if (bar) bar.value = memoryProgress;
+      document.getElementById("memoryProgressPercent").textContent = memoryProgress + "%";
+      document.getElementById("memoryProgressStage").textContent = message;
+    }
+    function stopMemoryAiWaitProgress() {
+      if (memoryWaitTimer !== null) clearInterval(memoryWaitTimer);
+      memoryWaitTimer = null;
+    }
+    function startMemoryAiWaitProgress() {
+      stopMemoryAiWaitProgress();
+      updateMemoryProgress(32, "AIが思い出の価値を評価しています");
+      memoryWaitTimer = setInterval(() => {
+        if (memoryProgress < 75) updateMemoryProgress(Math.min(75, memoryProgress + (memoryProgress < 60 ? 2 : 1)), "AIが思い出の価値を評価しています");
+      }, 1500);
+    }
+    function showMemoryRecordError(error) {
+      const overlay = document.getElementById("memoryRecordErrorOverlay");
+      const msg = String(error?.message || error || "");
+      const detail = /保存容量/.test(msg) ? "端末の保存容量が不足しています。空き容量を確認してください。" : /HTTP 413|HTTP 400.*(写真|画像)/s.test(msg) ? "写真の容量や形式を確認してください。" : /timeout/i.test(msg) ? "サーバーの応答が時間切れになりました。" : /network|通信|failed to fetch/i.test(msg) ? "通信環境を確認して、もう一度お試しください。" : "AI評価または保存処理に失敗しました。もう一度お試しください。";
+      document.getElementById("memoryRecordErrorDetail").textContent = detail;
+      overlay.hidden = false;
+      document.getElementById("memoryRetryButton").focus();
+    }
+    function closeMemoryRecordError() {
+      document.getElementById("memoryRecordErrorOverlay").hidden = true;
+    }
+    function retryMemoryRecord() {
+      if (memoryAiBusy) return;
+      closeMemoryRecordError();
+      addMemoryByAI();
+    }
+    function reselectMemoryPhotos() {
+      if (memoryAiBusy) return;
+      closeMemoryRecordError();
+      ++photoSelectionVersion;
+      photoSelectionPending = false;
+      const input = document.getElementById("photoInput");
+      input.value = "";
+      selectedPhotoContexts = [];
+      document.getElementById("previewArea").innerHTML = "";
+      document.getElementById("photoCount").textContent = "選択された写真：0 / 3枚";
+      updatePhotoDebug();
+      renderPhotoDateCalendarEvents();
+      input.focus();
+      input.click();
+    }
     function setLoading(isLoading) {
       const main = document.getElementById("appMain");
       const overlay = document.getElementById("memoryAiLoadingOverlay");
       memoryAiBusy = Boolean(isLoading);
+      stopMemoryAiWaitProgress();
+      if (memoryAiBusy) { memoryProgress = 0; updateMemoryProgress(0, "準備中"); }
       if (main) main.classList.toggle("loading", memoryAiBusy);
       if (overlay) {
         overlay.classList.toggle("is-visible", memoryAiBusy);
@@ -6350,11 +6478,13 @@ function showAIResult(result) {
     }
 
     function clearInputForm() {
+      ++photoSelectionVersion;
+      photoSelectionPending = false;
       document.getElementById("memo").value = "";
       document.getElementById("photoInput").value = "";
       document.getElementById("previewArea").innerHTML = "";
       document.getElementById("photoCount").textContent =
-        "選択された写真：0枚";
+        "選択された写真：0 / 3枚";
 
       selectedPhotoContexts = [];
 
@@ -6511,7 +6641,7 @@ function showAIResult(result) {
     // 説明枠内の操作は許可（戻る・次へ・スキップ・完了）。
     const controls=overlay.querySelector(':scope > .tutorial-controls');
     if((panel && panel.contains(event.target)) || (controls && controls.contains(event.target))) return;
-    // STEP 9 の場所案内中だけ、月・年・人生の切り替えタップを許可。
+    // STEP 9 の場所案内中だけ、月・年・全期間の切り替えタップを許可。
     if(overlay.classList.contains('tutorial-period-interactive') &&
        event.target instanceof Element &&
        event.target.closest('#homeView .hourglass-period-tabs button[data-hourglass-period]')) return;
@@ -6537,10 +6667,36 @@ function showAIResult(result) {
   <div class="memory-ai-loading-card">
     <div class="memory-ai-spinner" aria-hidden="true"></div>
     <div class="memory-ai-loading-title">思い出を記録中…</div>
-    <div class="memory-ai-loading-detail">AIが写真やメモを分析しています。<br>完了までしばらくお待ちください。</div>
+    <div id="memoryProgressPercent" class="memory-progress-percent">0%</div>
+    <progress id="memoryProgressBar" max="100" value="0" aria-label="記録進捗の目安"></progress>
+    <div id="memoryProgressStage" class="memory-ai-loading-detail">準備中</div>
+    <div class="memory-progress-note">進捗率は目安です。AIの応答状況によって変わります。</div>
   </div>
 </div>
 
+<div id="memoryRecordErrorOverlay" hidden role="alertdialog" aria-modal="true" aria-labelledby="memoryRecordErrorTitle" aria-describedby="memoryRecordErrorDetail">
+  <div class="memory-ai-loading-card">
+    <div class="memory-error-symbol" aria-hidden="true">!</div>
+    <div id="memoryRecordErrorTitle" class="memory-ai-loading-title">思い出を記録できませんでした</div>
+    <div id="memoryRecordErrorDetail" class="memory-ai-loading-detail"></div>
+    <div class="memory-progress-note">再送すると、選択した写真・コメント・カテゴリをそのまま使用します。</div>
+    <button id="memoryRetryButton" type="button" onclick="retryMemoryRecord()">再送する</button>
+    <button type="button" onclick="reselectMemoryPhotos()">思い出を選び直す</button>
+  </div>
+</div>
+<style id="memory-record-progress-error-style">
+.memory-progress-percent{font-size:30px;font-weight:750;color:#99702f;font-variant-numeric:tabular-nums}
+#memoryProgressBar{width:100%;height:10px;border:0;border-radius:10px;overflow:hidden;accent-color:#b58a40;background:#f1e5d1}
+#memoryProgressBar::-webkit-progress-bar{background:#f1e5d1;border-radius:10px}
+#memoryProgressBar::-webkit-progress-value{background:#b58a40;border-radius:10px;transition:width .35s ease}
+#memoryProgressBar::-moz-progress-bar{background:#b58a40;border-radius:10px}
+.memory-progress-note{font-size:11px;line-height:1.6;color:#817568}
+#memoryRecordErrorOverlay{position:fixed;inset:0;z-index:120001;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(28,25,20,.42);backdrop-filter:blur(3px)}
+#memoryRecordErrorOverlay[hidden]{display:none!important}
+.memory-error-symbol{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#f9e7e3;color:#a84b42;font-size:30px;font-weight:bold}
+#memoryRecordErrorOverlay button{width:100%;min-height:46px;border:1px solid #d7c9b4;border-radius:11px;background:#fff;color:#67563d;font-size:14px;font-weight:700;cursor:pointer}
+#memoryRecordErrorOverlay #memoryRetryButton{background:#b58a40;color:#fff;border-color:#a97d38}
+</style>
 <style id="tutorial-no-overlap-fix">
 /* オレンジの強調枠を避けた領域に説明欄を配置し、内容が多いときはカード内だけスクロール */
 #tutorialOverlay.is-open #tutorialPanel {
@@ -6720,7 +6876,7 @@ function showAIResult(result) {
 </style>
 
 <style id="tutorial-period-tap-20261127">
-/* STEP 9 の案内だけ背後の月・年・人生ボタンへのタップを通す。
+/* STEP 9 の案内だけ背後の月・年・全期間ボタンへのタップを通す。
    ほかのアプリ操作は document のガードで従来どおり遮断する。 */
 #tutorialOverlay.is-open.tutorial-period-interactive { pointer-events:none!important; }
 #tutorialOverlay.is-open.tutorial-period-interactive::before { display:none!important; }

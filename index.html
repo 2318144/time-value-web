@@ -6241,17 +6241,10 @@ function showAIResult(result) {
       }, 1000);
     }
 
-    // 残り時間は設定時の単位に応じて固定表示する。
-    // 年／人生: 年・月・週・日、月: 月・週・日、週: 週・日、日: 日
-    // 下段は共通で時間・分・秒。表示モードのタップ切替はなし。
-    function remainingTimeUnit() {
-      return currentTimerMode === 'life' ? 'life' : shortTimerMode;
-    }
-
-    function calendarPeriodBreakdown(seconds, unit) {
+    // 残り時間の表示単位は設定期間にかかわらず統一する。
+    function calendarPeriodBreakdown(seconds, endAt = timerEndAt) {
       const safeSeconds = Math.max(0, Math.floor(Number(seconds) || 0));
-      const DAY_MS = 86400000;
-      const endMillis = timerEndAt > 0 ? timerEndAt : Date.now() + safeSeconds * 1000;
+      const endMillis = endAt > 0 ? endAt : Date.now() + safeSeconds * 1000;
       // 元のタイマーの残り秒を基準にして秒未満のずれを避ける。
       const start = new Date(endMillis - safeSeconds * 1000);
       const end = new Date(endMillis);
@@ -6267,48 +6260,23 @@ function showAIResult(result) {
         return count;
       }
 
-      let years = 0, months = 0;
-      if (unit === 'life' || unit === 'year') {
-        const monthCount = fullCalendarMonths(start, end);
-        years = Math.floor(monthCount / 12);
-        months = monthCount % 12;
-        cursor = addCalendarMonthsClamped(start, monthCount);
-      } else if (unit === 'month') {
-        months = fullCalendarMonths(start, end);
-        cursor = addCalendarMonthsClamped(start, months);
-      }
+      const monthCount = fullCalendarMonths(start, end);
+      const years = Math.floor(monthCount / 12);
+      const months = monthCount % 12;
+      cursor = addCalendarMonthsClamped(start, monthCount);
 
-      // 残りを週・日・時・分・秒に分解。国内利用を想定した現地暦ベース。
+      // 設定期間にかかわらず、年・月・週・日・時間・分・秒に分解する。
       let left = Math.max(0, Math.floor((end - cursor) / 1000));
-      let weeks = 0;
-      if (unit !== 'day') {
-        weeks = Math.floor(left / (7 * 86400));
-        left %= 7 * 86400;
-      }
+      const weeks = Math.floor(left / (7 * 86400));
+      left %= 7 * 86400;
       const days = Math.floor(left / 86400);
       left %= 86400;
       const hours = Math.floor(left / 3600); left %= 3600;
       const minutes = Math.floor(left / 60);
       const secs = left % 60;
 
-      let primary;
-      let secondary;
-      if (unit === 'life' || unit === 'year') {
-        primary = years + '年 ' + months + 'か月 ' + weeks + '週 ' + days + '日';
-        secondary = pad(hours) + '時間 ' + pad(minutes) + '分 ' + pad(secs) + '秒';
-      } else if (unit === 'month') {
-        primary = months + 'か月 ' + weeks + '週 ' + days + '日';
-        secondary = pad(hours) + '時間 ' + pad(minutes) + '分 ' + pad(secs) + '秒';
-      } else if (unit === 'week') {
-        primary = weeks + '週 ' + days + '日';
-        secondary = pad(hours) + '時間 ' + pad(minutes) + '分 ' + pad(secs) + '秒';
-      } else if (unit === 'day') {
-        primary = days + '日';
-        secondary = pad(hours) + '時間 ' + pad(minutes) + '分 ' + pad(secs) + '秒';
-      } else {
-        primary = days + '日';
-        secondary = pad(hours) + '時間 ' + pad(minutes) + '分 ' + pad(secs) + '秒';
-      }
+      const primary = years + '年 ' + months + 'か月 ' + weeks + '週 ' + days + '日';
+      const secondary = pad(hours) + '時間 ' + pad(minutes) + '分 ' + pad(secs) + '秒';
       return {
         primary,
         secondary
@@ -6354,11 +6322,7 @@ function showAIResult(result) {
       if(timeLabel) timeLabel.textContent = tutorialActive ? '◷ デモの残り時間（3分）' : '◷ 残り時間';
       const timeText = document.getElementById('timeText');
       if (timeText) {
-        const parts = tutorialActive ? {
-          primary: '3分間の体験',
-          secondary: String(Math.floor(displayRemaining/60)).padStart(2,'0')+'分 '+
-            String(displayRemaining%60).padStart(2,'0')+'秒'
-        } : calendarPeriodBreakdown(remainingTime, remainingTimeUnit());
+        const parts = calendarPeriodBreakdown(displayRemaining, tutorialActive ? 0 : timerEndAt);
         let major = document.getElementById('timeMajor');
         let minor = document.getElementById('timeMinor');
         if (!major || !minor) {

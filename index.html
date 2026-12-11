@@ -10,7 +10,7 @@
     時間の価値 可視化アプリ
     ・写真、メモ、撮影日時、撮影場所、予定を利用
     ・5項目、25点満点で1つの思い出を評価
-    ・プロフィールと過去の思い出履歴による個人適応に対応
+    ・プロフィールを評価の補助情報として使用（過去の思い出は参照しない）
   -->
 
   <link rel="stylesheet" href="https://unpkg.com/onsenui/css/onsenui.min.css">
@@ -1166,43 +1166,6 @@ window.addEventListener('load',()=>{
       font-size: 12px;
       color: #666;
       line-height: 1.5;
-    }
-
-    .learning-result-box {
-      background: #f7fff7;
-      border: 1px solid #bfe3bf;
-      border-radius: 12px;
-      padding: 12px;
-      margin: 12px 0 18px;
-    }
-
-    .learning-result-box h4 {
-      margin: 0 0 8px;
-      color: #277a27;
-    }
-
-    .learning-result-row {
-      margin: 5px 0;
-    }
-
-    .learning-result-difference {
-      font-weight: bold;
-      color: #277a27;
-    }
-
-    .learning-profile-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .learning-profile-item {
-      background: #ffffff;
-      border: 1px solid #d9ead9;
-      border-radius: 8px;
-      padding: 8px;
-      font-size: 13px;
     }
 
     /* ヘッダーの右上角に設定ボタンを配置 */
@@ -2731,7 +2694,6 @@ body.home-fit-mode #homeView .score-box #timeText {
 
     const MAX_VALUE_SCORE = 500;
     const DEFAULT_TIMER_DURATION = 24 * 60 * 60;
-    const MAX_HISTORY_FOR_AI = 20;
 
     const APP_TIME_ZONE = "Asia/Tokyo";
 
@@ -4325,43 +4287,6 @@ function syncBirthdaySelects(){
           score: aiResult.totalScore,
           totalScore: aiResult.totalScore,
           reason: aiResult.reason,
-          usedMemoryHistory:
-            aiResult.usedMemoryHistory,
-
-          historyReferenceReason:
-            aiResult.historyReferenceReason,
-
-          /*
-            今回の評価で使用した過去履歴情報を保存する。
-            サーバーが未対応の場合は空のまま保存される。
-          */
-          historyCountUsed: Number(
-            rawAIResult.historyCountUsed || 0
-          ),
-
-          learnedValueProfile:
-            rawAIResult.learnedValueProfile || null,
-
-          comparison: {
-            baseline:
-              rawAIResult.baseline || null,
-
-            withProfile:
-              rawAIResult.withProfile || null,
-
-            withLearnedHistory:
-              rawAIResult.withLearnedHistory || null,
-
-            profileDifference:
-              rawAIResult.profileDifference || null,
-
-            learningDifference:
-              rawAIResult.learningDifference || null,
-
-            totalDifference:
-              rawAIResult.totalDifference || null
-          },
-
           // 5項目のうち最も高かった評価項目
           primaryCriterion: getPrimaryCriterion(aiResult),
           primaryCriterionReason: aiResult.primaryCriterionReason || "",
@@ -4461,68 +4386,7 @@ function syncBirthdaySelects(){
         JSON.stringify(userProfile)
       );
 
-      /*
-        過去の思い出を最大20件、AIサーバーへ送信する。
-        写真そのものではなく、保存済みの評価結果・メモ・理由を送る。
-      */
-      const memoryHistoryForAI = memories
-        .slice(0, MAX_HISTORY_FOR_AI)
-        .map(function(memory) {
-          return {
-            category: memory.category || "",
-            memo: memory.memo || "",
-            memoryTitle: memory.memoryTitle || "",
-            memorySummary: memory.memorySummary || "",
-            contextMeaning: memory.contextMeaning || "",
-            valueReason: memory.valueReason || "",
-
-            emotion: Number(memory.emotion || 0),
-
-            learning: Number(
-              memory.learning ??
-              memory.meaning ??
-              memory.experience ??
-              0
-            ),
-
-            rarity: Number(
-              memory.rarity ??
-              memory.special ??
-              0
-            ),
-
-            relationship: Number(
-              memory.relationship ??
-              memory.people ??
-              0
-            ),
-
-            future: Number(memory.future || 0),
-
-            totalScore: Number(
-              memory.totalScore ??
-              memory.score ??
-              0
-            ),
-
-            primaryCriterion:
-              memory.primaryCriterion || "",
-historyReferenceReason:
-              memory.historyReferenceReason || "",
-
-            correctionReason:
-              memory.correctionReason || "",
-
-            date:
-              memory.date || ""
-          };
-        });
-
-      formData.append(
-        "memoryHistory",
-        JSON.stringify(memoryHistoryForAI)
-      );
-
+      // 過去の思い出は送信せず、今回の思い出に関する情報のみを使用する。
       const photoContextsForAI = selectedPhotoContexts.map(function(context) {
         return {
           ...context,
@@ -4734,14 +4598,6 @@ historyReferenceReason:
           source.score_reason,
           source["評価理由"]
         ),
-usedMemoryHistory:
-          source.usedMemoryHistory === true,
-
-        historyReferenceReason: getText(
-          source.historyReferenceReason,
-          source.history_reference_reason,
-          source["過去履歴の利用理由"]
-        )
       };
 
       if (
@@ -4992,118 +4848,6 @@ usedMemoryHistory:
           <p class="profile-result-note">
             この欄は、今回の評価時にアプリからAIサーバーへ送信したプロフィール情報を表示しています。
           </p>
-        </div>
-      `;
-    }
-
-    function formatDifferenceValue(value) {
-      const number = Number(value || 0);
-
-      if (number > 0) {
-        return "+" + number;
-      }
-
-      return String(number);
-    }
-
-    function createLearningComparisonHtml(result) {
-      const baseline = result?.baseline;
-      const withProfile = result?.withProfile;
-      const withHistory = result?.withLearnedHistory;
-      const learningDifference = result?.learningDifference;
-      const learnedProfile = result?.learnedValueProfile;
-
-      if (!baseline || !withProfile || !withHistory) {
-        return `
-          <div class="learning-result-box">
-            <h4>過去の思い出の学習状態</h4>
-            <p class="learning-result-row">
-              過去の思い出はAIサーバーへ送信しています。
-            </p>
-            <p class="profile-result-note">
-              比較結果を表示するには、サーバー側も
-              baseline・withProfile・withLearnedHistoryを
-              返す形式へ変更する必要があります。
-            </p>
-          </div>
-        `;
-      }
-
-      const averages = learnedProfile?.averages || {};
-
-      return `
-        <div class="learning-result-box">
-          <h4>過去の思い出による個人適応</h4>
-
-          <p class="learning-result-row">
-            <b>基本評価：</b>
-            ${Number(baseline.totalScore || 0)} / 25
-          </p>
-
-          <p class="learning-result-row">
-            <b>プロフィールあり：</b>
-            ${Number(withProfile.totalScore || 0)} / 25
-          </p>
-
-          <p class="learning-result-row">
-            <b>プロフィール＋過去の思い出：</b>
-            ${Number(withHistory.totalScore || 0)} / 25
-          </p>
-
-          <p class="learning-result-row learning-result-difference">
-            過去履歴による変化：
-            ${formatDifferenceValue(
-              learningDifference?.totalScore
-            )}点
-          </p>
-
-          <p class="learning-result-row">
-            <b>使用した過去の思い出：</b>
-            ${Number(result.historyCountUsed || 0)}件
-          </p>
-
-          ${
-            learnedProfile
-              ? `
-                <div class="learning-profile-grid">
-                  <div class="learning-profile-item">
-                    感情：${Number(averages.emotion || 0)} / 5
-                  </div>
-
-                  <div class="learning-profile-item">
-                    学び：${Number(
-                      averages.learning ??
-                      averages.meaning ??
-                      0
-                    )} / 5
-                  </div>
-
-                  <div class="learning-profile-item">
-                    希少性：${Number(averages.rarity || 0)} / 5
-                  </div>
-
-                  <div class="learning-profile-item">
-                    人間関係：${Number(averages.relationship || 0)} / 5
-                  </div>
-
-                  <div class="learning-profile-item">
-                    将来への影響：${Number(averages.future || 0)} / 5
-                  </div>
-
-                  <div class="learning-profile-item">
-                    平均合計：${Number(averages.totalScore || 0)} / 25
-                  </div>
-                </div>
-
-                <p class="profile-result-note">
-                  ${escapeHtml(
-                    learnedProfile.summary ||
-                    "過去の思い出から価値傾向を集計しています。"
-                  )}
-                </p>
-              `
-              : ""
-          }
         </div>
       `;
     }

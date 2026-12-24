@@ -2293,6 +2293,17 @@ body.home-fit-mode #homeView .score-box #timeText {
 #valueView .history-filter-row{grid-template-columns:80px minmax(0,1fr)}
 #valueView .history-filter-row select{min-width:0}
 </style>
+<style id="capture-demo-view-editor-style">
+.capture-demo-view-editor{margin-top:14px;padding:12px;border:1px solid #e9d8b9;border-radius:11px;background:#fff9ee;text-align:left}
+.capture-demo-view-editor h4{margin:0 0 6px;color:#735728;font-size:14px}
+.capture-demo-view-editor p,.capture-demo-view-editor small{font-size:12px;line-height:1.5;margin:5px 0}
+.capture-demo-view-editor label{font-size:12px;margin-top:9px}
+.capture-demo-view-editor input{background:#fff}
+.capture-demo-view-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.capture-demo-view-actions button{flex:1 1 auto;min-height:40px;border:1px solid #d7c9b4;border-radius:9px;background:#fff;color:#67563d;font-size:12px;font-weight:600;cursor:pointer}
+.capture-demo-view-actions button:first-child{background:#b58a40;border-color:#a97d38;color:#fff}
+#captureDemoViewError{color:#ae443c}
+</style>
 </head>
 
 <body>
@@ -2515,7 +2526,7 @@ body.home-fit-mode #homeView .score-box #timeText {
         <div class="settings-card" id="calendarSettingsCard"><h3>Googleカレンダー</h3></div>
         <div class="settings-card">
           <h3>デモモード（資料撮影用）</h3>
-          <p>残り時間をすべて0に固定し、上部の砂を空にします。思い出や実際の時間設定は変更しません。</p>
+          <p>残り時間をすべて0に固定し、上部の砂を空にします。思い出の詳細画面で閲覧回数を一時変更できます。実際の閲覧履歴や時間設定は変更しません。</p>
           <ons-button modifier="large" id="captureDemoToggle" onclick="toggleCaptureDemoMode()" aria-pressed="false">デモモードに切り替える</ons-button>
           <p id="captureDemoStatus" class="criteria-note" role="status">現在：通常モード</p>
         </div>
@@ -5213,10 +5224,22 @@ function showAIResult(result) {
 
     function getMemoryShape(memory) { return "sand"; }
 
-    function getMemoryGlowLevel(memory) {
+    // 資料撮影時の閲覧回数はメモリ上だけで管理し、実際の履歴は変更しない。
+    function getCaptureDemoViewCount(memory) {
+      return captureDemoMode ? captureDemoViewCounts.get(memory?._storageId ?? memory) : undefined;
+    }
+    function getDisplayedMemoryViewCount(memory) {
+      return getCaptureDemoViewCount(memory) ?? Math.max(0, Number(memory?.viewCount || 0));
+    }
+    function getDisplayedRecentViews(memory) {
+      const override = getCaptureDemoViewCount(memory);
+      if (override !== undefined) return override;
       const now = Date.now();
-      const recent = (Array.isArray(memory?.viewHistory) ? memory.viewHistory : [])
+      return (Array.isArray(memory?.viewHistory) ? memory.viewHistory : [])
         .filter(t => Number.isFinite(Number(t)) && Number(t) <= now && Number(t) >= now - 30 * 86400000).length;
+    }
+    function getMemoryGlowLevel(memory) {
+      const recent = getDisplayedRecentViews(memory);
       return recent >= 10 ? 4 : recent >= 5 ? 3 : recent >= 3 ? 2 : recent >= 1 ? 1 : 0;
     }
 
@@ -6210,13 +6233,15 @@ function showAIResult(result) {
 
     }
 
-    async function openMemoryDetail(index) {
+    async function openMemoryDetail(index, countView = true) {
       let memory = memories[index];
       const dialog = document.getElementById('memoryDetailDialog');
       const content = document.getElementById('memoryDetailContent');
       if (!memory || !dialog || !content) return;
 
-      try { memory = await recordMemoryView(index) || memory; } catch (error) { console.warn(error); ons.notification.toast("閲覧履歴を保存できませんでした", {timeout:1800}); }
+      if (countView && !captureDemoMode) {
+        try { memory = await recordMemoryView(index) || memory; } catch (error) { console.warn(error); ons.notification.toast("閲覧履歴を保存できませんでした", {timeout:1800}); }
+      }
       index = memory._storageId ? memories.findIndex(m => m._storageId === memory._storageId) : memories.indexOf(memory);
       if (index < 0) return;
       const scores = getMemoryCriterionScores(memory);
@@ -6226,9 +6251,8 @@ function showAIResult(result) {
       const displayDate = memoryDate && !Number.isNaN(memoryDate.getTime())
         ? memoryDate.toLocaleDateString('ja-JP') : String(memory.date || '');
       const reasons = getMemoryReasonByCriterion(memory.reason);
-      const viewCount = Math.max(0, Number(memory.viewCount || 0));
-      const recentViews = (Array.isArray(memory.viewHistory) ? memory.viewHistory : [])
-        .filter(t => Number(t) <= Date.now() && Number(t) >= Date.now() - 30 * 86400000).length;
+      const viewCount = getDisplayedMemoryViewCount(memory);
+      const recentViews = getDisplayedRecentViews(memory);
       const glowLevel = getMemoryGlowLevel(memory);
       const glowText = ['光なし（くすんだ色）', 'ブロンズ', 'シルバー', 'ゴールド', 'ダイヤモンド'][glowLevel];
       // 砂時計の描画と同じ判定を使う（色・大きさ・輝き）。
@@ -6289,6 +6313,18 @@ function showAIResult(result) {
             </div>
           </div>
           <p class="memory-behavior-note">直近30日：${recentViews}回閲覧。砂の大きさはAI評価、輝きは閲覧回数で変化します。</p>
+          ${captureDemoMode ? `<div class="capture-demo-view-editor">
+            <h4>デモ用閲覧回数</h4>
+            <p>この思い出だけの表示を変更します。実際の閲覧履歴は保存・変更しません。</p>
+            <label for="captureDemoViewInput">閲覧回数（累計・直近30日共通）</label>
+            <input id="captureDemoViewInput" type="number" min="0" max="999999" step="1" inputmode="numeric" value="${recentViews}">
+            <div class="capture-demo-view-actions">
+              <button type="button" onclick="changeCaptureDemoViewCount(${index}, 'apply')">変更を反映</button>
+              <button type="button" onclick="changeCaptureDemoViewCount(${index}, 'zero')">0回にする</button>
+              <button type="button" onclick="changeCaptureDemoViewCount(${index}, 'restore')">実際の回数に戻す</button>
+            </div>
+            <small id="captureDemoViewError" role="alert"></small>
+          </div>` : ''}
         </section>
         <section class="memory-detail-section memory-delete-section">
           <button type="button" class="memory-delete-button" onclick="deleteSingleMemory(${index})" aria-label="この思い出を削除する">🗑 この思い出を削除</button>
@@ -6330,7 +6366,7 @@ function showAIResult(result) {
     // 閲覧履歴も IndexedDB に保存する。失敗時は元の記録を保持する。
     async function recordMemoryView(index) {
       const target = memories[index];
-      if (!target || !memoryStorageReady) return target;
+      if (!target || !memoryStorageReady || captureDemoMode) return target;
       const id = target._storageId;
       await changeStoredMemories(current => {
         const now = Date.now();
@@ -6431,8 +6467,31 @@ function showAIResult(result) {
 
     // 資料撮影専用：表示のみ切り替える。再起動時は通常モード。
     let captureDemoMode = false;
+    const captureDemoViewCounts = new Map();
+    function changeCaptureDemoViewCount(index, action) {
+      if (!captureDemoMode) return;
+      const memory = memories[index];
+      if (!memory) return;
+      const key = memory._storageId ?? memory;
+      if (action === 'restore') {
+        captureDemoViewCounts.delete(key);
+      } else {
+        const input = document.getElementById('captureDemoViewInput');
+        const raw = action === 'zero' ? '0' : input?.value.trim();
+        const count = Number(raw);
+        if (!raw || !Number.isInteger(count) || count < 0 || count > 999999) {
+          const error = document.getElementById('captureDemoViewError');
+          if (error) error.textContent = '0〜999999の整数を入力してください。';
+          return;
+        }
+        captureDemoViewCounts.set(key, count);
+      }
+      updateDisplay();
+      openMemoryDetail(index, false);
+    }
     function toggleCaptureDemoMode() {
       captureDemoMode = !captureDemoMode;
+      if (!captureDemoMode) captureDemoViewCounts.clear();
       const button = document.getElementById('captureDemoToggle');
       if (button) {
         button.textContent = captureDemoMode ? '通常モードに戻す' : 'デモモードに切り替える';
@@ -6443,7 +6502,7 @@ function showAIResult(result) {
       if (!captureDemoMode && timerEndAt > 0) {
         remainingTime = Math.max(0, Math.floor((timerEndAt - Date.now()) / 1000));
       }
-      updateTimeDisplay();
+      updateDisplay();
       switchAppView('home');
     }
 

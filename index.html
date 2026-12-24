@@ -2513,6 +2513,12 @@ body.home-fit-mode #homeView .score-box #timeText {
           <ons-button modifier="large" onclick="startHourglassTutorial()">使い方を見る</ons-button>
         </div>
         <div class="settings-card" id="calendarSettingsCard"><h3>Googleカレンダー</h3></div>
+        <div class="settings-card">
+          <h3>デモモード（資料撮影用）</h3>
+          <p>残り時間をすべて0に固定し、上部の砂を空にします。思い出や実際の時間設定は変更しません。</p>
+          <ons-button modifier="large" id="captureDemoToggle" onclick="toggleCaptureDemoMode()" aria-pressed="false">デモモードに切り替える</ons-button>
+          <p id="captureDemoStatus" class="criteria-note" role="status">現在：通常モード</p>
+        </div>
         <div class="settings-card" id="systemSettingsCard"><h3>データ・動作確認</h3></div>
       </section>
       <section class="app-view" id="timerSettingsView" data-view="timer-settings">
@@ -6423,13 +6429,32 @@ function showAIResult(result) {
       return (lo+hi)/2;
     }
 
+    // 資料撮影専用：表示のみ切り替える。再起動時は通常モード。
+    let captureDemoMode = false;
+    function toggleCaptureDemoMode() {
+      captureDemoMode = !captureDemoMode;
+      const button = document.getElementById('captureDemoToggle');
+      if (button) {
+        button.textContent = captureDemoMode ? '通常モードに戻す' : 'デモモードに切り替える';
+        button.setAttribute('aria-pressed', String(captureDemoMode));
+      }
+      const status = document.getElementById('captureDemoStatus');
+      if (status) status.textContent = captureDemoMode ? '現在：デモモード' : '現在：通常モード';
+      if (!captureDemoMode && timerEndAt > 0) {
+        remainingTime = Math.max(0, Math.floor((timerEndAt - Date.now()) / 1000));
+      }
+      updateTimeDisplay();
+      switchAppView('home');
+    }
+
     function updateTimeDisplay() {
       if (remainingTime < 0) remainingTime = 0;
       // チュートリアル中だけデモ時間を描画する。STEP 3までは3分で待機。
       // 実際のremainingTime、timerEndAt、保存データは一切書き換えない。
       const tutorialActive = Boolean(
         document.getElementById('tutorialOverlay')?.classList.contains('is-open'));
-      const displayRemaining = tutorialActive ? tutorialDemoRemainingSeconds() : remainingTime;
+      const captureActive = captureDemoMode && !tutorialActive;
+      const displayRemaining = captureActive ? 0 : tutorialActive ? tutorialDemoRemainingSeconds() : remainingTime;
       const displayDuration = tutorialActive ? TUTORIAL_DEMO_SECONDS : totalLifeTime;
       const timeLabel = document.querySelector('#remainingTimeTap .remaining-time-label');
       if(timeLabel) timeLabel.textContent = tutorialActive ? '◷ デモの残り時間（3分）' : '◷ 残り時間';
@@ -6443,8 +6468,8 @@ function showAIResult(result) {
           major = document.getElementById('timeMajor');
           minor = document.getElementById('timeMinor');
         }
-        major.textContent = parts.primary;
-        minor.textContent = parts.secondary;
+        major.textContent = captureActive ? '0年 0か月 0週間 0日' : parts.primary;
+        minor.textContent = captureActive ? '0時間 0分 0秒' : parts.secondary;
         minor.hidden = false;
       }
 
@@ -6453,6 +6478,7 @@ function showAIResult(result) {
 
       document.getElementById("topSand").style.clipPath =
         "inset(" + lostPercent + "% 0 0 0)";
+      document.getElementById("topSand").style.visibility = captureActive ? "hidden" : "";
 
       const neckSand = document.getElementById("neckSand");
 
